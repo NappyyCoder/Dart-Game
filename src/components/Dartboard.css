@@ -1,0 +1,173 @@
+.dartboard-wrap {
+  position: relative;
+  width: min(100%, 520px);
+  max-width: min(100%, 85vmin);
+  margin: 0 auto;
+  aspect-ratio: 1;
+}
+
+@media (max-width: 767px) {
+  .dartboard-wrap {
+    width: min(100%, 420px);
+    max-width: min(100%, 92vw);
+  }
+
+  .board-number {
+    font-size: 13px;
+  }
+
+  .board-number.lit {
+    font-size: 15px;
+  }
+}
+
+@media (max-height: 520px) and (orientation: landscape) {
+  .dartboard-wrap {
+    width: min(100%, 42vh);
+    max-width: min(100%, 42vh);
+  }
+}
+
+.dartboard-svg {
+  width: 100%;
+  height: 100%;
+  touch-action: manipulation;
+  filter: drop-shadow(0 12px 28px rgba(0, 0, 0, 0.55));
+}
+
+.board-bezel {
+  fill: var(--board-bezel, #14110e);
+  stroke: var(--board-bezel-stroke, #c4a574);
+  stroke-width: 2.5;
+}
+
+.board-miss {
+  fill: var(--board-miss, #0c0a08);
+  cursor: pointer;
+}
+
+.board-miss:hover {
+  fill: var(--board-miss-hover, #161210);
+}
+
+.seg {
+  cursor: pointer;
+  stroke: #070707;
+  stroke-width: 0.7;
+  transition: filter 0.12s ease, opacity 0.12s ease;
+}
+
+.seg:hover {
+  filter: brightness(1.22);
+}
+
+.seg.flash {
+  filter: brightness(1.8) saturate(1.3);
+}
+
+.seg.single.black {
+  fill: var(--board-single-black, #1a1a1a);
+}
+
+.seg.single.cream {
+  fill: var(--board-single-cream, #e6d7c0);
+}
+
+.seg.double.red,
+.seg.triple.red {
+  fill: var(--board-wire-red, #c41e1e);
+}
+
+.seg.double.green,
+.seg.triple.green {
+  fill: var(--board-wire-green, #1b7a3c);
+}
+
+.seg.outer-bull {
+  fill: var(--board-outer-bull, #1b7a3c);
+}
+
+.seg.bull {
+  fill: var(--board-bull, #c41e1e);
+}
+
+.seg.target-bull {
+  stroke: var(--board-bezel-stroke, #e2a93b);
+  stroke-width: 2;
+  filter: drop-shadow(0 0 6px var(--board-highlight, rgba(226, 169, 59, 0.5)));
+}
+
+.seg-highlight .seg.single {
+  filter: brightness(1.15);
+}
+
+.seg-highlight .seg.double,
+.seg-highlight .seg.triple {
+  filter: brightness(1.25) saturate(1.2);
+}
+
+.board-number {
+  fill: var(--board-number, #f7f1e6);
+  font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  user-select: none;
+  paint-order: stroke fill;
+  stroke: var(--board-number-stroke, #0a0a0a);
+  stroke-width: 2.5px;
+  stroke-linejoin: round;
+  transition: fill 0.2s ease, font-size 0.2s ease;
+}
+
+.board-number.lit {
+  fill: #ffe08a;
+  font-size: 17px;
+  stroke: #000;
+}
+
+.theme-neon .board-number.lit {
+  fill: #00f5d4;
+  filter: drop-shadow(0 0 4px #00f5d4);
+}
+
+.board-flash-label {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  background: rgba(8, 8, 8, 0.82);
+  color: #f5c542;
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: clamp(1.6rem, 4vw, 2.4rem);
+  letter-spacing: 0.06em;
+  padding: 0.35rem 0.9rem;
+  border-radius: 6px;
+  animation: pop-label 0.45s ease;
+  z-index: 2;
+}
+
+@keyframes pop-label {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.7);
+  }
+  30% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1.08);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -60%) scale(1);
+  }
+}
+
+.dartboard-wrap.is-disabled {
+  opacity: 0.55;
+  pointer-events: none;
+}
+
+.theme-neon .dartboard-svg {
+  filter: drop-shadow(0 0 18px rgba(255, 43, 214, 0.35));
+}

@@ -1,0 +1,85 @@
+.number-pad {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.pad-multipliers {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.4rem;
+}
+
+.pad-mult,
+.pad-num,
+.pad-specials button {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-weight: 600;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: #1a1f24;
+  color: #f2f2f2;
+  border-radius: 8px;
+  min-height: 44px;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.pad-mult.active {
+  background: #e2a93b;
+  color: #111;
+  border-color: #e2a93b;
+}
+
+.pad-grid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 0.35rem;
+}
+
+.pad-num {
+  font-size: 1.15rem;
+}
+
+.pad-specials {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.4rem;
+}
+
+.pad-specials .miss {
+  background: #3a2222;
+  color: #ffb4b4;
+}
+
+.number-pad.is-disabled {
+  opacity: 0.5;
+  pointer-events: none;
+}
+
+.pad-mult:hover,
+.pad-num:hover,
+.pad-specials button:hover {
+  filter: brightness(1.15);
+}
+
+@media (max-width: 767px) {
+  .pad-mult,
+  .pad-num,
+  .pad-specials button {
+    min-height: 48px;
+  }
+
+  .pad-grid {
+    gap: 0.4rem;
+  }
+
+  .pad-num {
+    font-size: 1.2rem;
+  }
+}
+
+@media (max-width: 380px) {
+  .pad-grid {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}

@@ -1,0 +1,431 @@
+.drink-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  padding: max(1rem, env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right))
+    max(1rem, env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left));
+  background: rgba(8, 4, 2, 0.82);
+  backdrop-filter: blur(8px);
+  animation: drink-fade 0.35s ease;
+  cursor: default;
+}
+
+.drink-overlay.kind-party {
+  background: rgba(60, 20, 8, 0.88);
+}
+
+.drink-overlay.kind-chug {
+  background: rgba(70, 10, 10, 0.9);
+  animation: drink-fade 0.35s ease, chug-shake 0.55s ease;
+}
+
+.drink-bubbles {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.bubble {
+  position: absolute;
+  bottom: -20px;
+  left: calc(6% + var(--i) * 6%);
+  width: calc(8px + (var(--i) % 4) * 3px);
+  height: calc(8px + (var(--i) % 4) * 3px);
+  border-radius: 50%;
+  background: rgba(255, 210, 120, 0.35);
+  animation: bubble-rise calc(3.2s + (var(--i) % 5) * 0.35s) ease-in infinite;
+  animation-delay: calc(var(--i) * 0.1s);
+}
+
+.drink-card {
+  position: relative;
+  width: min(100%, 440px);
+  text-align: center;
+  background: linear-gradient(165deg, #2a1a10 0%, #140c08 100%);
+  border: 2px solid #f0a500;
+  border-radius: 18px;
+  padding: 1.5rem 1.25rem 1.25rem;
+  box-shadow: 0 0 40px rgba(240, 165, 0, 0.25);
+  animation: drink-pop 0.5s cubic-bezier(0.2, 1.2, 0.4, 1);
+}
+
+.drink-card.kind-chug {
+  border-color: #ff4d4d;
+  box-shadow: 0 0 50px rgba(255, 60, 60, 0.35);
+}
+
+.drink-card.kind-party {
+  border-color: #ffd978;
+}
+
+.drink-card.kind-safe {
+  border-color: #27ae60;
+  box-shadow: 0 0 30px rgba(39, 174, 96, 0.25);
+}
+
+.glass-stage {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 0.85rem;
+  min-height: 130px;
+  align-items: flex-end;
+}
+
+.glass-row {
+  display: flex;
+  gap: 0.75rem;
+  align-items: flex-end;
+}
+
+.pint {
+  position: relative;
+  width: 56px;
+  height: 110px;
+}
+
+.pint-glass {
+  position: absolute;
+  inset: 0;
+  border: 3px solid rgba(255, 255, 255, 0.55);
+  border-top: none;
+  border-radius: 0 0 12px 12px;
+  clip-path: polygon(12% 0, 88% 0, 100% 100%, 0 100%);
+  box-shadow: inset 0 0 12px rgba(255, 255, 255, 0.08);
+}
+
+.pint-beer {
+  position: absolute;
+  left: 8%;
+  right: 8%;
+  bottom: 4px;
+  height: 0;
+  background: linear-gradient(180deg, #f0a500 0%, #c47a00 55%, #8a5200 100%);
+  border-radius: 0 0 8px 8px;
+  animation: fill-beer 1.8s ease forwards;
+}
+
+.pint-foam {
+  position: absolute;
+  left: 6%;
+  right: 6%;
+  top: 8%;
+  height: 14px;
+  background: #fff6e0;
+  border-radius: 8px;
+  opacity: 0;
+  transform: scaleX(0.6);
+  animation: foam-pop 0.55s ease 1.5s forwards;
+  z-index: 2;
+}
+
+/* Drain only — do not restart the pour */
+.pint.drained .pint-beer {
+  animation: none;
+  height: 72%;
+  animation: drain-beer 2.4s ease forwards;
+}
+
+.pint.drained .pint-foam {
+  animation: foam-fade 1s ease forwards;
+}
+
+.pour-sip .pint-beer {
+  animation: fill-beer 1.6s ease forwards;
+}
+
+.pour-give .pint-beer {
+  animation: fill-beer 1.7s ease forwards;
+}
+
+.pour-party .pint-beer {
+  animation: fill-beer 2s ease forwards;
+}
+
+.pour-chug .pint-beer {
+  animation: fill-beer 1.4s ease forwards, beer-wave 0.4s ease 1.4s infinite;
+}
+
+.pour-chug.drained .pint-beer {
+  animation: none;
+  height: 72%;
+  animation: drain-beer-chug 3s ease forwards;
+}
+
+.pour-safe .pint-beer {
+  background: linear-gradient(180deg, #6dd6a0, #27ae60);
+  animation: fill-beer-safe 1.2s ease forwards;
+}
+
+.pour-safe.drained .pint-beer {
+  animation: none;
+  height: 28%;
+}
+
+.chug-splash {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  width: 20px;
+  height: 20px;
+  margin-left: -10px;
+  border-radius: 50%;
+  background: #f0a500;
+  opacity: 0;
+  animation: splash 0.8s ease 1.2s forwards;
+}
+
+.drink-kicker {
+  margin: 0;
+  text-transform: uppercase;
+  letter-spacing: 0.2em;
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 0.85rem;
+  color: #f0a500;
+}
+
+.kind-chug .drink-kicker {
+  color: #ff6b6b;
+  animation: pulse-text 0.45s ease infinite alternate;
+}
+
+.kind-party .drink-kicker {
+  color: #ffd978;
+}
+
+.kind-safe .drink-kicker {
+  color: #6dd6a0;
+}
+
+.drink-message {
+  margin: 0.35rem 0 0.4rem;
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: clamp(1.6rem, 6vw, 2.3rem);
+  letter-spacing: 0.03em;
+  line-height: 1.05;
+  color: #fff3d6;
+}
+
+.drink-targets {
+  margin: 0 0 0.75rem;
+  font-family: 'Barlow Condensed', sans-serif;
+  color: #d4b896;
+  font-size: 1.05rem;
+}
+
+.drink-progress {
+  width: 100%;
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+  margin-bottom: 0.4rem;
+}
+
+.drink-progress-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #c47a00, #f0a500, #ffd978);
+  transition: width 0.08s linear;
+}
+
+.kind-chug .drink-progress-fill {
+  background: linear-gradient(90deg, #8b1a1a, #ff4d4d, #ffb4b4);
+}
+
+.kind-safe .drink-progress-fill {
+  background: linear-gradient(90deg, #1b7a3c, #6dd6a0);
+}
+
+.drink-wait-label {
+  margin: 0 0 0.75rem;
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 0.95rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #c4a574;
+}
+
+.drink-overlay.ready .drink-wait-label {
+  color: #6dd6a0;
+}
+
+.drink-confirm {
+  width: 100%;
+  border: 1px solid rgba(240, 165, 0, 0.45);
+  background: rgba(240, 165, 0, 0.14);
+  color: #ffd978;
+  border-radius: 12px;
+  padding: 0.85rem 1rem;
+  font-family: 'Barlow Condensed', sans-serif;
+  font-weight: 700;
+  font-size: 1.15rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  cursor: pointer;
+  min-height: 54px;
+  transition: background 0.2s ease, opacity 0.2s ease, transform 0.2s ease;
+}
+
+.drink-confirm.locked {
+  opacity: 0.45;
+  cursor: not-allowed;
+  filter: grayscale(0.3);
+}
+
+.drink-confirm.unlocked {
+  background: #f0a500;
+  color: #1a100a;
+  border-color: #f0a500;
+  animation: confirm-pulse 1.1s ease infinite;
+}
+
+.drink-confirm.unlocked:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.06);
+}
+
+@keyframes drink-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes drink-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.86) translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes fill-beer {
+  from {
+    height: 0;
+  }
+  to {
+    height: 72%;
+  }
+}
+
+@keyframes fill-beer-safe {
+  from {
+    height: 0;
+  }
+  to {
+    height: 28%;
+  }
+}
+
+@keyframes drain-beer {
+  from {
+    height: 72%;
+  }
+  to {
+    height: 8%;
+  }
+}
+
+@keyframes drain-beer-chug {
+  from {
+    height: 72%;
+  }
+  to {
+    height: 2%;
+  }
+}
+
+@keyframes foam-pop {
+  from {
+    opacity: 0;
+    transform: scaleX(0.5);
+  }
+  to {
+    opacity: 1;
+    transform: scaleX(1);
+  }
+}
+
+@keyframes foam-fade {
+  to {
+    opacity: 0;
+    transform: translateY(8px) scaleX(0.8);
+  }
+}
+
+@keyframes bubble-rise {
+  0% {
+    transform: translateY(0) scale(1);
+    opacity: 0;
+  }
+  15% {
+    opacity: 0.7;
+  }
+  100% {
+    transform: translateY(-110vh) scale(1.2);
+    opacity: 0;
+  }
+}
+
+@keyframes beer-wave {
+  50% {
+    transform: skewX(2deg);
+  }
+}
+
+@keyframes splash {
+  0% {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+  40% {
+    opacity: 1;
+    transform: scale(1.6);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-30px) scale(0.8);
+  }
+}
+
+@keyframes chug-shake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  25% {
+    transform: translateX(-5px);
+  }
+  75% {
+    transform: translateX(5px);
+  }
+}
+
+@keyframes pulse-text {
+  from {
+    opacity: 0.7;
+    letter-spacing: 0.18em;
+  }
+  to {
+    opacity: 1;
+    letter-spacing: 0.28em;
+  }
+}
+
+@keyframes confirm-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(240, 165, 0, 0.45);
+  }
+  50% {
+    box-shadow: 0 0 0 8px rgba(240, 165, 0, 0);
+  }
+}
