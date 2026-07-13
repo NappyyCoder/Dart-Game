@@ -137,15 +137,29 @@
   top: 50%;
   transform: translate(-50%, -50%);
   pointer-events: none;
-  background: rgba(8, 8, 8, 0.82);
-  color: #f5c542;
+  background: rgba(8, 8, 8, 0.88);
+  color: var(--brass-bright);
   font-family: 'Bebas Neue', sans-serif;
-  font-size: clamp(1.6rem, 4vw, 2.4rem);
+  font-size: clamp(1.85rem, 5.5vw, 2.8rem);
   letter-spacing: 0.06em;
-  padding: 0.35rem 0.9rem;
-  border-radius: 6px;
-  animation: pop-label 0.45s ease;
+  padding: 0.55rem 1.15rem;
+  border-radius: 10px;
+  border: 1px solid rgba(226, 169, 59, 0.45);
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.45), 0 0 24px rgba(226, 169, 59, 0.18);
+  animation: pop-label 0.55s var(--ease-out);
   z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.1rem;
+  min-width: 5rem;
+}
+
+.board-flash-delta {
+  font-size: 0.55em;
+  letter-spacing: 0.08em;
+  color: #ffd978;
+  opacity: 0.95;
 }
 
 @keyframes pop-label {

@@ -276,9 +276,10 @@
 }
 
 .drink-confirm.unlocked {
-  background: #f0a500;
+  background: linear-gradient(180deg, #efc15a 0%, #f0a500 55%, #c48100 100%);
   color: #1a100a;
   border-color: #f0a500;
+  box-shadow: 0 8px 24px rgba(240, 165, 0, 0.28);
   animation: confirm-pulse 1.1s ease infinite;
 }
 

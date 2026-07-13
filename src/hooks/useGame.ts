@@ -207,7 +207,7 @@ export function useGame() {
   const startMatch = useCallback(
     (names: string[], settings: GameSettings, firstPlayerIndex = 0) => {
       const cleaned = names.map((n) => n.trim()).filter(Boolean)
-      if (cleaned.length < 2 || cleaned.length > 8) return
+      if (cleaned.length < 1 || cleaned.length > 8) return
 
       const first = ((firstPlayerIndex % cleaned.length) + cleaned.length) % cleaned.length
       const players = buildPlayers(cleaned, settings)

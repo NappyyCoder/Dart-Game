@@ -8,22 +8,36 @@
   z-index: 40;
   padding: max(1rem, env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right))
     max(1rem, env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left));
-  animation: fade-in 0.25s ease;
+  animation: fade-in 0.32s ease;
 }
 
 .overlay-card {
   width: min(100%, 420px);
-  background: linear-gradient(160deg, #1c2228, #12161a);
-  border: 1px solid rgba(226, 169, 59, 0.45);
-  border-radius: 16px;
-  padding: 1.6rem 1.4rem;
+  background: linear-gradient(160deg, rgba(32, 38, 44, 0.96), rgba(14, 17, 20, 0.98));
+  border: 1px solid rgba(226, 169, 59, 0.5);
+  border-radius: var(--radius-lg);
+  padding: 1.75rem 1.5rem;
   text-align: center;
-  animation: rise-in 0.35s ease;
+  animation: rise-in 0.45s var(--ease-out);
+  box-shadow:
+    0 0 0 1px rgba(226, 169, 59, 0.12),
+    0 24px 60px rgba(0, 0, 0, 0.5),
+    0 0 48px rgba(226, 169, 59, 0.12);
+  backdrop-filter: blur(16px);
 }
 
 .overlay-card.match {
-  border-color: #e2a93b;
-  box-shadow: 0 0 40px rgba(226, 169, 59, 0.2);
+  border-color: var(--brass);
+  box-shadow:
+    0 0 0 1px rgba(226, 169, 59, 0.2),
+    0 24px 60px rgba(0, 0, 0, 0.5),
+    0 0 56px rgba(226, 169, 59, 0.22);
+}
+
+.overlay-actions .primary {
+  background: linear-gradient(180deg, #efc15a 0%, var(--brass) 55%, var(--brass-deep) 100%);
+  color: #14110d;
+  box-shadow: 0 8px 24px rgba(226, 169, 59, 0.28);
 }
 
 .overlay-kicker {
@@ -89,7 +103,7 @@
 @keyframes rise-in {
   from {
     opacity: 0;
-    transform: translateY(12px) scale(0.98);
+    transform: translateY(16px) scale(0.96);
   }
   to {
     opacity: 1;

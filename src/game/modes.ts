@@ -326,7 +326,10 @@ export function applyPubNightDart(
     drinkEvent = {
       id: crypto.randomUUID(),
       kind: 'party',
-      message: `BULL! Everyone drinks — cheers!`,
+      message:
+        next.length === 1
+          ? `BULL! Solo cheers — ${player.name} drinks!`
+          : `BULL! Everyone drinks — cheers!`,
       drinks: 1,
       actorName: player.name,
       targetNames: next.map((p) => p.name),
@@ -343,30 +346,54 @@ export function applyPubNightDart(
       targetNames: [player.name],
     }
   } else if (hit.multiplier === 3) {
-    for (const { p } of others) {
-      addDrinks(p, 1)
-      player.drinksGiven += 1
-    }
-    drinksThisDart = others.length
-    drinkEvent = {
-      id: crypto.randomUUID(),
-      kind: 'party',
-      message: `TRIPLE ${hit.segment}! Everyone else drinks!`,
-      drinks: 1,
-      actorName: player.name,
-      targetNames: others.map(({ p }) => p.name),
+    if (others.length === 0) {
+      drinkEvent = {
+        id: crypto.randomUUID(),
+        kind: 'safe',
+        message: `TRIPLE ${hit.segment}! Nobody else at the table — you're clear.`,
+        drinks: 0,
+        actorName: player.name,
+        targetNames: [],
+      }
+    } else {
+      for (const { p } of others) {
+        addDrinks(p, 1)
+        player.drinksGiven += 1
+      }
+      drinksThisDart = others.length
+      drinkEvent = {
+        id: crypto.randomUUID(),
+        kind: 'party',
+        message: `TRIPLE ${hit.segment}! Everyone else drinks!`,
+        drinks: 1,
+        actorName: player.name,
+        targetNames: others.map(({ p }) => p.name),
+      }
     }
   } else if (hit.multiplier === 2) {
-    addDrinks(nextPlayer, 1)
-    player.drinksGiven += 1
-    drinksThisDart = 1
-    drinkEvent = {
-      id: crypto.randomUUID(),
-      kind: 'give',
-      message: `Double ${hit.segment}! ${nextPlayer.name} drinks!`,
-      drinks: 1,
-      actorName: player.name,
-      targetNames: [nextPlayer.name],
+    if (next.length === 1) {
+      addDrinks(player, 1)
+      drinksThisDart = 1
+      drinkEvent = {
+        id: crypto.randomUUID(),
+        kind: 'sip',
+        message: `Double ${hit.segment}! Table of one — that's you.`,
+        drinks: 1,
+        actorName: player.name,
+        targetNames: [player.name],
+      }
+    } else {
+      addDrinks(nextPlayer, 1)
+      player.drinksGiven += 1
+      drinksThisDart = 1
+      drinkEvent = {
+        id: crypto.randomUUID(),
+        kind: 'give',
+        message: `Double ${hit.segment}! ${nextPlayer.name} drinks!`,
+        drinks: 1,
+        actorName: player.name,
+        targetNames: [nextPlayer.name],
+      }
     }
   } else if (hit.segment === 1) {
     addDrinks(player, 1)
@@ -528,7 +555,10 @@ export function applySmokeSessionDart(
     smokeEvent = {
       id: crypto.randomUUID(),
       kind: 'cloud',
-      message: `BULL! Cloud session — everyone puffs!`,
+      message:
+        next.length === 1
+          ? `BULL! Solo cloud — ${player.name} puffs!`
+          : `BULL! Cloud session — everyone puffs!`,
       puffs: 1,
       actorName: player.name,
       targetNames: next.map((p) => p.name),
@@ -545,30 +575,54 @@ export function applySmokeSessionDart(
       targetNames: [player.name],
     }
   } else if (hit.multiplier === 3) {
-    for (const { p } of others) {
-      addPuffs(p, 1)
-      player.puffsGiven += 1
-    }
-    puffsThisDart = others.length
-    smokeEvent = {
-      id: crypto.randomUUID(),
-      kind: 'cloud',
-      message: `TRIPLE ${hit.segment}! Pass around the circle!`,
-      puffs: 1,
-      actorName: player.name,
-      targetNames: others.map(({ p }) => p.name),
+    if (others.length === 0) {
+      smokeEvent = {
+        id: crypto.randomUUID(),
+        kind: 'clear',
+        message: `TRIPLE ${hit.segment}! Nobody else in the circle — lungs clear.`,
+        puffs: 0,
+        actorName: player.name,
+        targetNames: [],
+      }
+    } else {
+      for (const { p } of others) {
+        addPuffs(p, 1)
+        player.puffsGiven += 1
+      }
+      puffsThisDart = others.length
+      smokeEvent = {
+        id: crypto.randomUUID(),
+        kind: 'cloud',
+        message: `TRIPLE ${hit.segment}! Pass around the circle!`,
+        puffs: 1,
+        actorName: player.name,
+        targetNames: others.map(({ p }) => p.name),
+      }
     }
   } else if (hit.multiplier === 2) {
-    addPuffs(nextPlayer, 1)
-    player.puffsGiven += 1
-    puffsThisDart = 1
-    smokeEvent = {
-      id: crypto.randomUUID(),
-      kind: 'pass',
-      message: `Double ${hit.segment}! Pass to ${nextPlayer.name}!`,
-      puffs: 1,
-      actorName: player.name,
-      targetNames: [nextPlayer.name],
+    if (next.length === 1) {
+      addPuffs(player, 1)
+      puffsThisDart = 1
+      smokeEvent = {
+        id: crypto.randomUUID(),
+        kind: 'puff',
+        message: `Double ${hit.segment}! Table of one — that's your puff.`,
+        puffs: 1,
+        actorName: player.name,
+        targetNames: [player.name],
+      }
+    } else {
+      addPuffs(nextPlayer, 1)
+      player.puffsGiven += 1
+      puffsThisDart = 1
+      smokeEvent = {
+        id: crypto.randomUUID(),
+        kind: 'pass',
+        message: `Double ${hit.segment}! Pass to ${nextPlayer.name}!`,
+        puffs: 1,
+        actorName: player.name,
+        targetNames: [nextPlayer.name],
+      }
     }
   } else if (hit.segment === 13) {
     // unlucky 13 — extra thematic puff

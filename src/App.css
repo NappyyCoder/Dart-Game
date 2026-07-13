@@ -1,5 +1,6 @@
 .app-shell {
   min-height: 100vh;
+  min-height: 100dvh;
   position: relative;
   isolation: isolate;
 }
@@ -10,17 +11,18 @@
   inset: 0;
   z-index: -1;
   background:
-    radial-gradient(ellipse 80% 50% at 50% -10%, rgba(226, 169, 59, 0.16), transparent 55%),
-    radial-gradient(ellipse 60% 40% at 100% 100%, rgba(40, 90, 60, 0.18), transparent 50%),
-    linear-gradient(165deg, #0c0f12 0%, #151a1f 45%, #0a0c0e 100%);
-  transition: background 0.4s ease;
+    radial-gradient(ellipse 90% 55% at 50% -12%, rgba(226, 169, 59, 0.2), transparent 58%),
+    radial-gradient(ellipse 55% 45% at 100% 100%, rgba(40, 90, 60, 0.2), transparent 52%),
+    radial-gradient(ellipse 40% 30% at 0% 70%, rgba(80, 50, 20, 0.18), transparent 55%),
+    linear-gradient(165deg, #0a0c0e 0%, #151a1f 42%, #090b0d 100%);
+  transition: background 0.5s var(--ease-out);
 }
 
 .app-shell.pub-ambiance::before {
   background:
-    radial-gradient(ellipse 70% 45% at 20% 0%, rgba(240, 165, 0, 0.22), transparent 55%),
-    radial-gradient(ellipse 50% 40% at 90% 100%, rgba(122, 31, 31, 0.35), transparent 50%),
-    radial-gradient(ellipse 40% 30% at 50% 60%, rgba(80, 40, 10, 0.4), transparent 60%),
+    radial-gradient(ellipse 75% 48% at 18% 0%, rgba(240, 165, 0, 0.26), transparent 55%),
+    radial-gradient(ellipse 55% 42% at 92% 100%, rgba(122, 31, 31, 0.4), transparent 50%),
+    radial-gradient(ellipse 42% 32% at 50% 58%, rgba(80, 40, 10, 0.45), transparent 60%),
     linear-gradient(165deg, #140c08 0%, #1a100a 40%, #0c0806 100%);
 }
 
@@ -29,23 +31,23 @@
   position: fixed;
   inset: 0;
   z-index: -1;
-  opacity: 0.035;
+  opacity: 0.045;
   background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
   pointer-events: none;
 }
 
 .app-shell.pub-ambiance::after {
-  opacity: 0.06;
+  opacity: 0.07;
 }
 
 .app-shell.smoke-ambiance::before {
   background:
-    radial-gradient(ellipse 70% 45% at 30% 0%, rgba(232, 93, 4, 0.2), transparent 55%),
-    radial-gradient(ellipse 55% 40% at 85% 100%, rgba(108, 117, 125, 0.28), transparent 50%),
-    radial-gradient(ellipse 40% 30% at 50% 55%, rgba(40, 30, 24, 0.5), transparent 60%),
+    radial-gradient(ellipse 70% 45% at 30% 0%, rgba(232, 93, 4, 0.22), transparent 55%),
+    radial-gradient(ellipse 55% 40% at 85% 100%, rgba(108, 117, 125, 0.3), transparent 50%),
+    radial-gradient(ellipse 40% 30% at 50% 55%, rgba(40, 30, 24, 0.55), transparent 60%),
     linear-gradient(165deg, #100e0c 0%, #1a1614 40%, #0a0908 100%);
 }
 
 .app-shell.smoke-ambiance::after {
-  opacity: 0.07;
+  opacity: 0.08;
 }

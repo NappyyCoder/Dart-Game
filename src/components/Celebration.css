@@ -21,11 +21,13 @@
   top: 18%;
   transform: translateX(-50%);
   font-family: 'Bebas Neue', sans-serif;
-  font-size: clamp(2rem, 8vw, 3.5rem);
-  letter-spacing: 0.06em;
-  color: #ffd978;
-  text-shadow: 0 4px 24px rgba(0, 0, 0, 0.65);
-  animation: banner-pop 0.7s ease;
+  font-size: clamp(2.2rem, 9vw, 3.8rem);
+  letter-spacing: 0.08em;
+  color: var(--brass-bright);
+  text-shadow:
+    0 4px 24px rgba(0, 0, 0, 0.7),
+    0 0 28px rgba(226, 169, 59, 0.35);
+  animation: banner-pop 0.75s var(--ease-out);
   white-space: nowrap;
   max-width: calc(100vw - 2rem);
   overflow: hidden;

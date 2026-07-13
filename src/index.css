@@ -1,8 +1,28 @@
 @import url('https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Bebas+Neue&display=swap');
 
 :root {
-  color: #f5efe4;
-  background: #0c0f12;
+  --ink: #0a0c0e;
+  --ink-soft: #12161a;
+  --surface: rgba(255, 255, 255, 0.035);
+  --surface-strong: rgba(255, 255, 255, 0.055);
+  --glass: rgba(18, 22, 26, 0.72);
+  --glass-border: rgba(255, 255, 255, 0.1);
+  --brass: #e2a93b;
+  --brass-bright: #ffd978;
+  --brass-deep: #b8841f;
+  --cream: #f5efe4;
+  --muted: #a59d91;
+  --danger: #ff7b7b;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --shadow-soft: 0 12px 40px rgba(0, 0, 0, 0.35);
+  --shadow-brass: 0 0 0 1px rgba(226, 169, 59, 0.28), 0 10px 32px rgba(0, 0, 0, 0.35);
+  --ease-out: cubic-bezier(0.2, 1.1, 0.35, 1);
+  --blur: 14px;
+
+  color: var(--cream);
+  background: var(--ink);
   font-family: 'Barlow Condensed', system-ui, sans-serif;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
@@ -47,6 +67,6 @@ button:focus-visible,
 input:focus-visible,
 select:focus-visible,
 .seg:focus-visible {
-  outline: 2px solid #e2a93b;
+  outline: 2px solid var(--brass);
   outline-offset: 2px;
 }

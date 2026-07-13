@@ -7,6 +7,7 @@ interface DartboardProps {
   onHit: (segment: number, multiplier: Multiplier) => void
   disabled?: boolean
   flashLabel?: string | null
+  flashDelta?: string | null
   theme?: BoardTheme
   highlightSegments?: number[]
 }
@@ -55,6 +56,7 @@ export function Dartboard({
   onHit,
   disabled,
   flashLabel,
+  flashDelta,
   theme = 'classic',
   highlightSegments = [],
 }: DartboardProps) {
@@ -168,7 +170,12 @@ export function Dartboard({
           aria-label="Bullseye 50"
         />
       </svg>
-      {flashLabel && <div className="board-flash-label">{flashLabel}</div>}
+      {flashLabel && (
+        <div className="board-flash-label">
+          <span>{flashLabel}</span>
+          {flashDelta && <span className="board-flash-delta">{flashDelta}</span>}
+        </div>
+      )}
     </div>
   )
 }

@@ -6,8 +6,11 @@ import {
   type BoardTheme,
   type GameState,
   type Multiplier,
+  type Player,
 } from '../game/types'
+import { isSpeechRecognitionSupported } from '../game/voiceCommands'
 import { useTurnTimer } from '../hooks/useTurnTimer'
+import { useVoiceScoring } from '../hooks/useVoiceScoring'
 import { Celebration } from './Celebration'
 import { Dartboard } from './Dartboard'
 import { DrinkAnimation } from './DrinkAnimation'
@@ -36,6 +39,40 @@ interface GameScreenProps {
 
 const THEMES = Object.keys(BOARD_THEME_INFO) as BoardTheme[]
 
+function heroScore(mode: GameState['settings']['gameMode'], player: Player | undefined): string {
+  if (!player) return '—'
+  if (mode === 'around-the-clock') {
+    if (player.atcTarget === 25) return 'Bull'
+    if (player.atcTarget > 25) return 'Done'
+    return String(player.atcTarget)
+  }
+  return String(player.score)
+}
+
+function heroSubtitle(mode: GameState['settings']['gameMode'], player: Player | undefined): string | null {
+  if (!player) return null
+  if (mode === 'pub-night') return `${player.drinksTaken} drinks`
+  if (mode === 'smoke-session') return 'puffs'
+  if (mode === 'around-the-clock') return 'next target'
+  if (mode === 'cricket') return `${player.score} pts`
+  if (mode === 'shanghai') return 'points'
+  return null
+}
+
+function useIsNarrow(breakpoint = 767) {
+  const [narrow, setNarrow] = useState(() =>
+    typeof window !== 'undefined' ? window.matchMedia(`(max-width: ${breakpoint}px)`).matches : false,
+  )
+  useEffect(() => {
+    const mq = window.matchMedia(`(max-width: ${breakpoint}px)`)
+    const onChange = () => setNarrow(mq.matches)
+    onChange()
+    mq.addEventListener('change', onChange)
+    return () => mq.removeEventListener('change', onChange)
+  }, [breakpoint])
+  return narrow
+}
+
 export function GameScreen({
   state,
   checkoutHint,
@@ -54,8 +91,14 @@ export function GameScreen({
   const player = state.players[state.currentPlayerIndex]
   const dartNum = (player?.currentTurnDarts.length ?? 0) + 1
   const [flash, setFlash] = useState<string | null>(null)
+  const [flashDelta, setFlashDelta] = useState<string | null>(null)
+  const isNarrow = useIsNarrow()
   const [showPad, setShowPad] = useState(false)
+  const [showThemes, setShowThemes] = useState(false)
+  const [showRules, setShowRules] = useState(false)
   const [celebrate, setCelebrate] = useState(false)
+  const [voiceOn, setVoiceOn] = useState(false)
+  const voiceSupported = isSpeechRecognitionSupported()
   const disabled =
     Boolean(state.overlay) ||
     Boolean(state.drinkEvent) ||
@@ -64,6 +107,18 @@ export function GameScreen({
   const mode = state.settings.gameMode
   const isPub = mode === 'pub-night'
   const isSmoke = mode === 'smoke-session'
+  const isSolo = state.players.length === 1
+  const padOpen = isNarrow ? true : showPad
+
+  const voice = useVoiceScoring({
+    enabled: voiceOn,
+    disabled,
+    onCommand: (cmd) => {
+      if (cmd.type === 'miss') onMiss()
+      else if (cmd.type === 'undo') onUndo()
+      else onHit(cmd.segment, cmd.multiplier)
+    },
+  })
 
   const turnKey = `${state.legNumber}-${state.currentPlayerIndex}-${state.throwHistory.length}-${state.shanghaiRound}-${state.pubRound}-${state.smokeRound}`
   const timer = useTurnTimer(
@@ -80,9 +135,25 @@ export function GameScreen({
     const last = player?.currentTurnDarts.at(-1)
     if (!last) return
     setFlash(last.label)
-    const t = window.setTimeout(() => setFlash(null), 450)
+    const delta =
+      mode === 'x01' || mode === 'pub-night'
+        ? last.points > 0
+          ? `−${last.points}`
+          : null
+        : mode === 'shanghai'
+          ? last.points > 0
+            ? `+${last.points}`
+            : null
+          : mode === 'smoke-session' && last.segment === 0
+            ? '+1'
+            : null
+    setFlashDelta(delta)
+    const t = window.setTimeout(() => {
+      setFlash(null)
+      setFlashDelta(null)
+    }, 520)
     return () => window.clearTimeout(t)
-  }, [player?.currentTurnDarts])
+  }, [player?.currentTurnDarts, mode])
 
   useEffect(() => {
     if (
@@ -99,10 +170,19 @@ export function GameScreen({
 
   const matchBits = state.players.map((p) => p.legsWon).join('–')
   const modeLabel = GAME_MODE_INFO[mode].label
+  const subtitle = heroSubtitle(mode, player)
+  const eventPulse =
+    state.lastEvent === 'bust'
+      ? 'bust-flash'
+      : state.lastEvent === 'leg' || state.lastEvent === 'match'
+        ? 'checkout-pulse'
+        : state.lastEvent === 'shanghai'
+          ? 'shanghai-flash'
+          : ''
 
   return (
     <div
-      className={`game-screen ${state.lastEvent === 'bust' ? 'bust-flash' : ''} ${state.lastEvent === 'shanghai' ? 'shanghai-flash' : ''} ${isPub ? 'pub-mode' : ''} ${isSmoke ? 'smoke-mode' : ''}`}
+      className={`game-screen ${eventPulse} ${isPub ? 'pub-mode' : ''} ${isSmoke ? 'smoke-mode' : ''} ${isSolo ? 'solo-mode' : ''}`}
     >
       <Celebration
         active={celebrate}
@@ -121,6 +201,7 @@ export function GameScreen({
       <header className="game-top">
         <div>
           <p className="eyebrow">
+            {isSolo ? 'Solo · ' : ''}
             {modeLabel}
             {mode === 'x01' ? ` · Leg ${state.legNumber}` : ''}
             {mode === 'shanghai' ? ` · Round ${state.shanghaiRound}` : ''}
@@ -130,7 +211,55 @@ export function GameScreen({
           <h1 className="match-score">{mode === 'x01' ? matchBits : modeLabel}</h1>
         </div>
         <div className="game-top-meta">
-          <span>
+          <div className="game-top-actions">
+            <button
+              type="button"
+              className={`ghost-btn voice-btn ${voiceOn ? 'active listening' : ''}`}
+              onClick={() => {
+                if (!voiceSupported) {
+                  setVoiceOn(true)
+                  return
+                }
+                setVoiceOn((v) => !v)
+              }}
+              title={
+                voiceSupported
+                  ? voiceOn
+                    ? 'Stop voice scoring'
+                    : 'Start voice scoring'
+                  : 'Voice scoring needs Chrome, Edge, or Safari'
+              }
+              aria-pressed={voiceOn}
+            >
+              {voiceOn ? 'Mic on' : 'Voice'}
+            </button>
+            <button
+              type="button"
+              className={`ghost-btn ${showThemes ? 'active' : ''}`}
+              onClick={() => {
+                setShowThemes((v) => !v)
+                setShowRules(false)
+              }}
+            >
+              Theme
+            </button>
+            {(isPub || isSmoke) && (
+              <button
+                type="button"
+                className={`ghost-btn ${showRules ? 'active' : ''}`}
+                onClick={() => {
+                  setShowRules((v) => !v)
+                  setShowThemes(false)
+                }}
+              >
+                Rules
+              </button>
+            )}
+            <button type="button" className="ghost-btn" onClick={onResetSetup}>
+              End
+            </button>
+          </div>
+          <span className="game-top-hint">
             {mode === 'x01' && (
               <>
                 {state.settings.startingScore} · {formatFinishRule(state.settings.finishRule)}
@@ -145,35 +274,67 @@ export function GameScreen({
             )}
             {mode === 'cricket' && '15–20 & Bull'}
             {mode === 'shanghai' && 'Hit S+D+T for instant win'}
-            {isPub && '301 countdown · Miss=sip · Double=give · Triple=table · Bull=cheers · Double-out'}
-            {isSmoke && 'Miss=puff · Double=pass · Triple=circle · Bull=cloud'}
+            {isPub && `${state.settings.startingScore} · checkout wins`}
+            {isSmoke && 'Fewest puffs wins'}
           </span>
-          <button type="button" className="ghost-btn" onClick={onResetSetup}>
-            End match
-          </button>
         </div>
       </header>
 
-      <div className="theme-bar" role="group" aria-label="Board theme">
-        {THEMES.map((theme) => (
-          <button
-            key={theme}
-            type="button"
-            className={`theme-chip ${state.settings.boardTheme === theme ? 'active' : ''}`}
-            onClick={() => onThemeChange(theme)}
-            title={BOARD_THEME_INFO[theme].label}
-          >
-            <span className="theme-chip-swatch">
-              {BOARD_THEME_INFO[theme].swatch.map((c) => (
-                <i key={c} style={{ background: c }} />
-              ))}
-            </span>
-            {BOARD_THEME_INFO[theme].label}
-          </button>
-        ))}
-      </div>
+      {(voiceOn || voice.error || !voiceSupported) && (
+        <div
+          className={`voice-bar ${voice.listening ? 'is-listening' : ''} ${voice.error || !voiceSupported ? 'has-error' : ''}`}
+          role="status"
+          aria-live="polite"
+        >
+          <span className="voice-dot" aria-hidden />
+          <div className="voice-copy">
+            {!voiceSupported ? (
+              <strong>Voice needs Chrome, Edge, or Safari (with mic + internet).</strong>
+            ) : voice.error ? (
+              <strong>{voice.error}</strong>
+            ) : (
+              <>
+                <strong>{voice.listening ? 'Listening… speak now' : 'Starting mic…'}</strong>
+                <span>
+                  {voice.interim
+                    ? `Hearing: “${voice.interim}”`
+                    : voice.lastHeard
+                      ? `Last: ${voice.lastHeard}`
+                      : 'Try: “triple 20”, “double 16”, “bull”, “miss”, “undo”'}
+                </span>
+              </>
+            )}
+          </div>
+          {voiceOn && voiceSupported && (
+            <button type="button" className="ghost-btn" onClick={() => setVoiceOn(false)}>
+              Stop
+            </button>
+          )}
+        </div>
+      )}
 
-      {isPub && (
+      {showThemes && (
+        <div className="theme-bar" role="group" aria-label="Board theme">
+          {THEMES.map((theme) => (
+            <button
+              key={theme}
+              type="button"
+              className={`theme-chip ${state.settings.boardTheme === theme ? 'active' : ''}`}
+              onClick={() => onThemeChange(theme)}
+              title={BOARD_THEME_INFO[theme].label}
+            >
+              <span className="theme-chip-swatch">
+                {BOARD_THEME_INFO[theme].swatch.map((c) => (
+                  <i key={c} style={{ background: c }} />
+                ))}
+              </span>
+              {BOARD_THEME_INFO[theme].label}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {showRules && isPub && (
         <div className="pub-rules-strip" aria-label="Pub night rules">
           <span>{state.settings.startingScore} countdown</span>
           <span>Miss → sip</span>
@@ -185,7 +346,7 @@ export function GameScreen({
         </div>
       )}
 
-      {isSmoke && (
+      {showRules && isSmoke && (
         <div className="smoke-rules-strip" aria-label="Smoke session rules">
           <span>Miss → puff</span>
           <span>13 → unlucky puff</span>
@@ -215,12 +376,22 @@ export function GameScreen({
         </aside>
 
         <main className="game-center">
-          <div className="turn-banner">
-            <div>
+          <div className="turn-banner turn-hero">
+            <div className="turn-hero-main">
               <p className="turn-label">
-                {isPub ? 'Up at the oche' : isSmoke ? 'Lighting up the oche' : 'Now throwing'}
+                {isSolo
+                  ? 'Solo practice'
+                  : isPub
+                    ? 'Up at the oche'
+                    : isSmoke
+                      ? 'Lighting up the oche'
+                      : 'Now throwing'}
               </p>
               <h2>{player?.name ?? '—'}</h2>
+              <div className={`turn-hero-score ${flash ? 'tick' : ''}`} aria-live="polite">
+                <span className="turn-hero-value">{heroScore(mode, player)}</span>
+                {subtitle && <span className="turn-hero-sub">{subtitle}</span>}
+              </div>
             </div>
             <div className="turn-right">
               <div className="dart-pips" aria-label={`Dart ${Math.min(dartNum, 3)} of 3`}>
@@ -245,7 +416,7 @@ export function GameScreen({
 
           {checkoutHint && (
             <div className={`checkout-hint ${isPub ? 'pub' : ''} ${isSmoke ? 'smoke' : ''}`} role="status">
-              {mode === 'x01' ? (
+              {mode === 'x01' || isPub ? (
                 <>
                   Checkout: <strong>{checkoutHint}</strong>
                 </>
@@ -259,10 +430,10 @@ export function GameScreen({
             state.lastEvent !== 'bust' &&
             !state.drinkEvent &&
             !state.smokeEvent && (
-            <div className={`status-banner ${isPub ? 'pub' : ''} ${isSmoke ? 'smoke' : ''}`} role="status">
-              {state.statusMessage}
-            </div>
-          )}
+              <div className={`status-banner ${isPub ? 'pub' : ''} ${isSmoke ? 'smoke' : ''}`} role="status">
+                {state.statusMessage}
+              </div>
+            )}
 
           {state.lastEvent === 'bust' && (
             <div className="bust-banner" role="status">
@@ -270,33 +441,39 @@ export function GameScreen({
             </div>
           )}
 
-          <Dartboard
-            onHit={onHit}
-            disabled={disabled}
-            flashLabel={flash}
-            theme={state.settings.boardTheme}
-            highlightSegments={highlightSegments}
-          />
+          <div className="dartboard-stage">
+            <Dartboard
+              onHit={onHit}
+              disabled={disabled}
+              flashLabel={flash}
+              flashDelta={flashDelta}
+              theme={state.settings.boardTheme}
+              highlightSegments={highlightSegments}
+            />
+          </div>
 
-          <div className="turn-actions">
+          <div className={`turn-actions ${isNarrow ? 'sticky-actions' : ''}`}>
             <button
               type="button"
               className="action-btn"
               onClick={onUndo}
               disabled={disabled || !player?.currentTurnDarts.length}
             >
-              Undo dart
+              Undo
             </button>
             <button type="button" className="action-btn miss" onClick={onMiss} disabled={disabled}>
               Miss
             </button>
-            <button type="button" className="action-btn" onClick={() => setShowPad((v) => !v)}>
-              {showPad ? 'Hide pad' : 'Number pad'}
-            </button>
+            {!isNarrow && (
+              <button type="button" className="action-btn" onClick={() => setShowPad((v) => !v)}>
+                {showPad ? 'Hide pad' : 'Pad'}
+              </button>
+            )}
           </div>
 
-          {showPad && (
-            <div className="pad-slot">
+          {padOpen && (
+            <div className={`pad-slot ${isNarrow ? 'pad-sheet' : ''}`}>
+              {isNarrow && <p className="pad-sheet-label">Number pad</p>}
               <NumberPad onHit={onHit} onMiss={onMiss} disabled={disabled} />
             </div>
           )}
@@ -311,6 +488,7 @@ export function GameScreen({
         <Overlay
           kind={state.overlay}
           playerName={state.overlayPlayerName}
+          solo={isSolo}
           onContinue={onDismissOverlay}
           onRematch={onRematch}
           onSetup={onGoToSetup}
