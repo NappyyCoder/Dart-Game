@@ -10,13 +10,13 @@ import {
 } from '../game/types'
 import { isSpeechRecognitionSupported } from '../game/voiceCommands'
 import { useTurnTimer } from '../hooks/useTurnTimer'
-import { useVoiceScoring } from '../hooks/useVoiceScoring'
+import { useVoiceScoring, type VoiceListenMode } from '../hooks/useVoiceScoring'
 import { Celebration } from './Celebration'
 import { Dartboard } from './Dartboard'
 import { DrinkAnimation } from './DrinkAnimation'
 import { NumberPad } from './NumberPad'
 import { Overlay } from './Overlay'
-import { Scoreboard } from './Scoreboard'
+import { Scoreboard, type ScoreCorrection } from './Scoreboard'
 import { SmokeAnimation } from './SmokeAnimation'
 import { HistoryPanel, StatsPanel } from './SidePanels'
 import './GameScreen.css'
@@ -35,6 +35,7 @@ interface GameScreenProps {
   onResetSetup: () => void
   onGoToSetup: () => void
   onThemeChange: (theme: BoardTheme) => void
+  onCorrectScore: (playerIndex: number, fields: ScoreCorrection) => void
 }
 
 const THEMES = Object.keys(BOARD_THEME_INFO) as BoardTheme[]
@@ -87,6 +88,7 @@ export function GameScreen({
   onResetSetup,
   onGoToSetup,
   onThemeChange,
+  onCorrectScore,
 }: GameScreenProps) {
   const player = state.players[state.currentPlayerIndex]
   const dartNum = (player?.currentTurnDarts.length ?? 0) + 1
@@ -97,7 +99,17 @@ export function GameScreen({
   const [showThemes, setShowThemes] = useState(false)
   const [showRules, setShowRules] = useState(false)
   const [celebrate, setCelebrate] = useState(false)
-  const [voiceOn, setVoiceOn] = useState(false)
+  const [voiceArmed, setVoiceArmed] = useState(false)
+  const [voiceHolding, setVoiceHolding] = useState(false)
+  const [voiceMode, setVoiceMode] = useState<VoiceListenMode>('ptt')
+  const [voiceConfirm, setVoiceConfirm] = useState(true)
+  const [spectator, setSpectator] = useState(() => {
+    try {
+      return localStorage.getItem('dartboard-spectator') === '1'
+    } catch {
+      return false
+    }
+  })
   const voiceSupported = isSpeechRecognitionSupported()
   const disabled =
     Boolean(state.overlay) ||
@@ -108,10 +120,13 @@ export function GameScreen({
   const isPub = mode === 'pub-night'
   const isSmoke = mode === 'smoke-session'
   const isSolo = state.players.length === 1
-  const padOpen = isNarrow ? true : showPad
+  const padOpen = !spectator && (isNarrow ? true : showPad)
 
   const voice = useVoiceScoring({
-    enabled: voiceOn,
+    armed: voiceArmed,
+    holding: voiceHolding,
+    mode: voiceMode,
+    confirmBeforeScore: voiceConfirm,
     disabled,
     onCommand: (cmd) => {
       if (cmd.type === 'miss') onMiss()
@@ -119,6 +134,18 @@ export function GameScreen({
       else onHit(cmd.segment, cmd.multiplier)
     },
   })
+
+  const toggleSpectator = () => {
+    setSpectator((v) => {
+      const next = !v
+      try {
+        localStorage.setItem('dartboard-spectator', next ? '1' : '0')
+      } catch {
+        /* ignore */
+      }
+      return next
+    })
+  }
 
   const turnKey = `${state.legNumber}-${state.currentPlayerIndex}-${state.throwHistory.length}-${state.shanghaiRound}-${state.pubRound}-${state.smokeRound}`
   const timer = useTurnTimer(
@@ -182,7 +209,7 @@ export function GameScreen({
 
   return (
     <div
-      className={`game-screen ${eventPulse} ${isPub ? 'pub-mode' : ''} ${isSmoke ? 'smoke-mode' : ''} ${isSolo ? 'solo-mode' : ''}`}
+      className={`game-screen ${eventPulse} ${isPub ? 'pub-mode' : ''} ${isSmoke ? 'smoke-mode' : ''} ${isSolo ? 'solo-mode' : ''} ${spectator ? 'spectator-mode' : ''}`}
     >
       <Celebration
         active={celebrate}
@@ -214,36 +241,68 @@ export function GameScreen({
           <div className="game-top-actions">
             <button
               type="button"
-              className={`ghost-btn voice-btn ${voiceOn ? 'active listening' : ''}`}
+              className={`ghost-btn voice-btn ${voiceArmed ? 'active' : ''} ${voice.listening ? 'listening' : ''}`}
               onClick={() => {
                 if (!voiceSupported) {
-                  setVoiceOn(true)
+                  setVoiceArmed(true)
                   return
                 }
-                setVoiceOn((v) => !v)
+                if (voiceMode === 'continuous') {
+                  setVoiceArmed((v) => !v)
+                  return
+                }
+                setVoiceArmed(true)
               }}
+              onPointerDown={(e) => {
+                if (!voiceSupported || voiceMode !== 'ptt') return
+                e.currentTarget.setPointerCapture(e.pointerId)
+                setVoiceArmed(true)
+                setVoiceHolding(true)
+              }}
+              onPointerUp={() => {
+                if (voiceMode !== 'ptt') return
+                setVoiceHolding(false)
+              }}
+              onPointerCancel={() => setVoiceHolding(false)}
               title={
                 voiceSupported
-                  ? voiceOn
-                    ? 'Stop voice scoring'
-                    : 'Start voice scoring'
+                  ? voiceMode === 'ptt'
+                    ? 'Hold to speak a dart call'
+                    : voiceArmed
+                      ? 'Stop continuous listening'
+                      : 'Start continuous listening'
                   : 'Voice scoring needs Chrome, Edge, or Safari'
               }
-              aria-pressed={voiceOn}
+              aria-pressed={voiceArmed && (voiceMode === 'continuous' || voiceHolding)}
             >
-              {voiceOn ? 'Mic on' : 'Voice'}
+              {voiceMode === 'ptt'
+                ? voiceHolding
+                  ? 'Listening…'
+                  : 'Hold to talk'
+                : voiceArmed
+                  ? 'Mic on'
+                  : 'Voice'}
             </button>
             <button
               type="button"
-              className={`ghost-btn ${showThemes ? 'active' : ''}`}
-              onClick={() => {
-                setShowThemes((v) => !v)
-                setShowRules(false)
-              }}
+              className={`ghost-btn ${spectator ? 'active' : ''}`}
+              onClick={toggleSpectator}
             >
-              Theme
+              {spectator ? 'Exit TV' : 'TV mode'}
             </button>
-            {(isPub || isSmoke) && (
+            {!spectator && (
+              <button
+                type="button"
+                className={`ghost-btn ${showThemes ? 'active' : ''}`}
+                onClick={() => {
+                  setShowThemes((v) => !v)
+                  setShowRules(false)
+                }}
+              >
+                Theme
+              </button>
+            )}
+            {(isPub || isSmoke) && !spectator && (
               <button
                 type="button"
                 className={`ghost-btn ${showRules ? 'active' : ''}`}
@@ -280,9 +339,9 @@ export function GameScreen({
         </div>
       </header>
 
-      {(voiceOn || voice.error || !voiceSupported) && (
+      {(voiceArmed || voice.error || voice.pending || (!voiceSupported && voiceArmed)) && (
         <div
-          className={`voice-bar ${voice.listening ? 'is-listening' : ''} ${voice.error || !voiceSupported ? 'has-error' : ''}`}
+          className={`voice-bar ${voice.listening ? 'is-listening' : ''} ${voice.error || !voiceSupported ? 'has-error' : ''} ${voice.pending ? 'has-pending' : ''}`}
           role="status"
           aria-live="polite"
         >
@@ -292,28 +351,84 @@ export function GameScreen({
               <strong>Voice needs Chrome, Edge, or Safari (with mic + internet).</strong>
             ) : voice.error ? (
               <strong>{voice.error}</strong>
+            ) : voice.pending ? (
+              <>
+                <strong>Confirm score</strong>
+                <span>Score {voice.pending.label}?</span>
+              </>
             ) : (
               <>
-                <strong>{voice.listening ? 'Listening… speak now' : 'Starting mic…'}</strong>
+                <strong>
+                  {voice.listening
+                    ? 'Listening… speak now'
+                    : voiceMode === 'ptt'
+                      ? 'Hold the mic button and call the dart'
+                      : 'Mic armed'}
+                </strong>
                 <span>
                   {voice.interim
                     ? `Hearing: “${voice.interim}”`
                     : voice.lastHeard
                       ? `Last: ${voice.lastHeard}`
-                      : 'Try: “triple 20”, “double 16”, “bull”, “miss”, “undo”'}
+                      : 'Try: “treble 20”, “double 16”, “bull”, “miss”, “undo”'}
                 </span>
               </>
             )}
           </div>
-          {voiceOn && voiceSupported && (
-            <button type="button" className="ghost-btn" onClick={() => setVoiceOn(false)}>
-              Stop
-            </button>
+          {voice.pending ? (
+            <div className="voice-confirm-actions">
+              <button type="button" className="ghost-btn voice-confirm-yes" onClick={voice.confirmPending}>
+                Score it
+              </button>
+              <button type="button" className="ghost-btn" onClick={voice.rejectPending}>
+                Skip
+              </button>
+            </div>
+          ) : (
+            <div className="voice-confirm-actions">
+              <button
+                type="button"
+                className={`ghost-btn ${voiceMode === 'ptt' ? 'active' : ''}`}
+                onClick={() => {
+                  setVoiceMode('ptt')
+                  setVoiceHolding(false)
+                }}
+              >
+                PTT
+              </button>
+              <button
+                type="button"
+                className={`ghost-btn ${voiceMode === 'continuous' ? 'active' : ''}`}
+                onClick={() => {
+                  setVoiceMode('continuous')
+                  setVoiceArmed(true)
+                }}
+              >
+                Always
+              </button>
+              <button
+                type="button"
+                className={`ghost-btn ${voiceConfirm ? 'active' : ''}`}
+                onClick={() => setVoiceConfirm((v) => !v)}
+              >
+                Confirm
+              </button>
+              <button
+                type="button"
+                className="ghost-btn"
+                onClick={() => {
+                  setVoiceArmed(false)
+                  setVoiceHolding(false)
+                }}
+              >
+                Stop
+              </button>
+            </div>
           )}
         </div>
       )}
 
-      {showThemes && (
+      {showThemes && !spectator && (
         <div className="theme-bar" role="group" aria-label="Board theme">
           {THEMES.map((theme) => (
             <button
@@ -371,8 +486,10 @@ export function GameScreen({
             drinkRounds={state.settings.drinkRounds}
             smokeRound={state.smokeRound}
             smokeRounds={state.settings.smokeRounds}
+            editable={state.phase === 'playing' && !state.drinkEvent && !state.smokeEvent}
+            onCorrectScore={onCorrectScore}
           />
-          <StatsPanel players={state.players} />
+          {!spectator && <StatsPanel players={state.players} />}
         </aside>
 
         <main className="game-center">
@@ -452,24 +569,26 @@ export function GameScreen({
             />
           </div>
 
-          <div className={`turn-actions ${isNarrow ? 'sticky-actions' : ''}`}>
-            <button
-              type="button"
-              className="action-btn"
-              onClick={onUndo}
-              disabled={disabled || !player?.currentTurnDarts.length}
-            >
-              Undo
-            </button>
-            <button type="button" className="action-btn miss" onClick={onMiss} disabled={disabled}>
-              Miss
-            </button>
-            {!isNarrow && (
-              <button type="button" className="action-btn" onClick={() => setShowPad((v) => !v)}>
-                {showPad ? 'Hide pad' : 'Pad'}
+          {!spectator && (
+            <div className={`turn-actions ${isNarrow ? 'sticky-actions' : ''}`}>
+              <button
+                type="button"
+                className="action-btn"
+                onClick={onUndo}
+                disabled={disabled || !player?.currentTurnDarts.length}
+              >
+                Undo
               </button>
-            )}
-          </div>
+              <button type="button" className="action-btn miss" onClick={onMiss} disabled={disabled}>
+                Miss
+              </button>
+              {!isNarrow && (
+                <button type="button" className="action-btn" onClick={() => setShowPad((v) => !v)}>
+                  {showPad ? 'Hide pad' : 'Pad'}
+                </button>
+              )}
+            </div>
+          )}
 
           {padOpen && (
             <div className={`pad-slot ${isNarrow ? 'pad-sheet' : ''}`}>
@@ -479,9 +598,11 @@ export function GameScreen({
           )}
         </main>
 
-        <aside className="game-right">
-          <HistoryPanel history={state.throwHistory} />
-        </aside>
+        {!spectator && (
+          <aside className="game-right">
+            <HistoryPanel history={state.throwHistory} />
+          </aside>
+        )}
       </div>
 
       {state.overlay && state.overlayPlayerName && (
@@ -489,6 +610,8 @@ export function GameScreen({
           kind={state.overlay}
           playerName={state.overlayPlayerName}
           solo={isSolo}
+          players={state.players}
+          gameMode={mode}
           onContinue={onDismissOverlay}
           onRematch={onRematch}
           onSetup={onGoToSetup}

@@ -51,34 +51,49 @@ function friendlyError(code: string): string {
   switch (code) {
     case 'not-allowed':
     case 'service-not-allowed':
-      return 'Microphone blocked. Allow mic access for this site, then tap Voice again.'
+      return 'Microphone blocked. Allow mic access for this site, then try again.'
     case 'network':
       return 'Voice needs internet (Chrome speech is online). Check Wi‑Fi and retry.'
     case 'audio-capture':
       return 'No microphone found. Check system sound settings.'
-    case 'language-not-supported':
-      return 'Speech language not supported. Try Chrome with English.'
     default:
-      return `Voice error: ${code}. Tap Voice to retry.`
+      return `Voice error: ${code}. Try again.`
   }
 }
 
+export type VoiceListenMode = 'ptt' | 'continuous'
+
 interface UseVoiceScoringOptions {
-  enabled: boolean
+  /** Master arm — voice feature enabled in UI */
+  armed: boolean
+  /** Push-to-talk: true while holding the mic button */
+  holding: boolean
+  mode: VoiceListenMode
+  /** Require confirm before applying a scored call */
+  confirmBeforeScore: boolean
   disabled?: boolean
   onCommand: (cmd: VoiceCommand) => void
 }
 
-export function useVoiceScoring({ enabled, disabled, onCommand }: UseVoiceScoringOptions) {
+export function useVoiceScoring({
+  armed,
+  holding,
+  mode,
+  confirmBeforeScore,
+  disabled,
+  onCommand,
+}: UseVoiceScoringOptions) {
   const supported = isSpeechRecognitionSupported()
   const [listening, setListening] = useState(false)
   const [interim, setInterim] = useState('')
   const [lastHeard, setLastHeard] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [pending, setPending] = useState<{ cmd: VoiceCommand; label: string } | null>(null)
 
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null)
   const wantListenRef = useRef(false)
   const disabledRef = useRef(Boolean(disabled))
+  const confirmRef = useRef(confirmBeforeScore)
   const cooldownRef = useRef(0)
   const restartTimerRef = useRef<number | null>(null)
   const onCommandRef = useRef(onCommand)
@@ -86,6 +101,7 @@ export function useVoiceScoring({ enabled, disabled, onCommand }: UseVoiceScorin
 
   onCommandRef.current = onCommand
   disabledRef.current = Boolean(disabled)
+  confirmRef.current = confirmBeforeScore
 
   const clearRestartTimer = () => {
     if (restartTimerRef.current != null) {
@@ -114,24 +130,33 @@ export function useVoiceScoring({ enabled, disabled, onCommand }: UseVoiceScorin
     }
   }, [])
 
-  const applyCommand = useCallback((transcripts: string[]) => {
-    const now = Date.now()
-    if (now - cooldownRef.current < 900) return false
-
-    const cmd = parseVoiceAlternatives(transcripts)
-    if (!cmd) {
-      const heard = transcripts[0]?.trim()
-      if (heard) setLastHeard(`Heard “${heard}” — try “triple 20” or “bull”`)
-      return false
-    }
-
-    cooldownRef.current = now
-    setLastHeard(formatVoiceCommand(cmd))
+  const queueOrApply = useCallback((cmd: VoiceCommand) => {
+    const label = formatVoiceCommand(cmd)
+    setLastHeard(label)
     setInterim('')
     setError(null)
+    if (confirmRef.current) {
+      setPending({ cmd, label })
+      return
+    }
     onCommandRef.current(cmd)
-    return true
   }, [])
+
+  const applyCommand = useCallback(
+    (transcripts: string[]) => {
+      const now = Date.now()
+      if (now - cooldownRef.current < 900) return
+      const cmd = parseVoiceAlternatives(transcripts)
+      if (!cmd) {
+        const heard = transcripts[0]?.trim()
+        if (heard) setLastHeard(`Heard “${heard}” — try “treble 20” or “bull”`)
+        return
+      }
+      cooldownRef.current = now
+      queueOrApply(cmd)
+    },
+    [queueOrApply],
+  )
 
   const startSession = useCallback(() => {
     if (!supported) {
@@ -141,7 +166,6 @@ export function useVoiceScoring({ enabled, disabled, onCommand }: UseVoiceScorin
     if (disabledRef.current || !wantListenRef.current) return
 
     destroyRecognition()
-
     const Ctor = getRecognitionCtor()
     if (!Ctor) {
       setError('Voice scoring is not supported in this browser.')
@@ -207,8 +231,11 @@ export function useVoiceScoring({ enabled, disabled, onCommand }: UseVoiceScorin
 
   startSessionRef.current = startSession
 
+  const shouldListen =
+    armed && !disabled && (mode === 'continuous' || (mode === 'ptt' && holding))
+
   useEffect(() => {
-    if (enabled && !disabled) {
+    if (shouldListen) {
       wantListenRef.current = true
       setError(null)
       startSession()
@@ -218,12 +245,22 @@ export function useVoiceScoring({ enabled, disabled, onCommand }: UseVoiceScorin
       setListening(false)
       setInterim('')
     }
-
     return () => {
       wantListenRef.current = false
       destroyRecognition()
     }
-  }, [enabled, disabled, startSession, destroyRecognition])
+  }, [shouldListen, startSession, destroyRecognition])
+
+  const confirmPending = useCallback(() => {
+    if (!pending) return
+    onCommandRef.current(pending.cmd)
+    setPending(null)
+  }, [pending])
+
+  const rejectPending = useCallback(() => {
+    setPending(null)
+    setLastHeard('Cancelled')
+  }, [])
 
   return {
     supported,
@@ -231,5 +268,8 @@ export function useVoiceScoring({ enabled, disabled, onCommand }: UseVoiceScorin
     interim,
     lastHeard,
     error,
+    pending,
+    confirmPending,
+    rejectPending,
   }
 }

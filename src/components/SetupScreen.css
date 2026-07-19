@@ -360,6 +360,11 @@
   width: 100%;
 }
 
+.roster-clear {
+  width: 100%;
+  margin-top: 0.55rem;
+}
+
 .ghost {
   background: transparent;
   color: #c4bdb2;

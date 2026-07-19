@@ -108,6 +108,11 @@
   border-color: #e2a93b;
 }
 
+.scoreboard-edit-hint {
+  color: #c4b8a4;
+  opacity: 0.85;
+}
+
 .ps-score {
   font-family: 'Bebas Neue', sans-serif;
   font-size: clamp(2.8rem, 8vw, 3.6rem);
@@ -115,6 +120,108 @@
   letter-spacing: 0.03em;
   color: #f7f3ea;
   margin: 0.15rem 0;
+}
+
+.ps-score-btn {
+  display: inline-block;
+  margin: 0;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  line-height: inherit;
+  cursor: default;
+  text-align: left;
+}
+
+.ps-score-btn.editable {
+  cursor: pointer;
+  border-radius: 6px;
+  padding: 0 0.15rem;
+  transition: background 0.15s ease, box-shadow 0.15s ease;
+}
+
+.ps-score-btn.editable:hover,
+.ps-score-btn.editable:focus-visible {
+  background: rgba(255, 255, 255, 0.06);
+  box-shadow: inset 0 0 0 1px rgba(226, 169, 59, 0.45);
+  outline: none;
+}
+
+.ps-edit-input {
+  width: 4.5ch;
+  min-width: 3.5rem;
+  max-width: 7rem;
+  margin: 0;
+  padding: 0.05rem 0.2rem;
+  border: 1px solid rgba(226, 169, 59, 0.65);
+  border-radius: 6px;
+  background: rgba(0, 0, 0, 0.35);
+  color: #ffd978;
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: inherit;
+  letter-spacing: 0.03em;
+  line-height: 1;
+  text-align: left;
+}
+
+.ps-edit-input:focus {
+  outline: none;
+  box-shadow: 0 0 0 2px rgba(226, 169, 59, 0.35);
+}
+
+.ps-edit-input.ps-edit-drinks,
+.ps-edit-input.ps-edit-legs {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 1rem;
+  letter-spacing: 0.08em;
+  width: 4rem;
+  color: #f0a500;
+}
+
+.ps-edit-input.ps-edit-legs {
+  width: 3rem;
+  color: #e2a93b;
+}
+
+.ps-legs-btn {
+  display: flex;
+  gap: 0.3rem;
+  margin: 0;
+  padding: 0.15rem;
+  border: none;
+  background: transparent;
+  cursor: default;
+  border-radius: 6px;
+}
+
+.ps-legs-btn.editable {
+  cursor: pointer;
+}
+
+.ps-legs-btn.editable:hover,
+.ps-legs-btn.editable:focus-visible {
+  background: rgba(255, 255, 255, 0.06);
+  outline: none;
+}
+
+.ps-score .drink-unit.editable {
+  cursor: pointer;
+  border: none;
+  background: transparent;
+  padding: 0;
+  text-align: left;
+  border-radius: 4px;
+}
+
+.ps-score .drink-unit.editable:hover,
+.ps-score .drink-unit.editable:focus-visible {
+  color: #ffd978;
+  outline: none;
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
 }
 
 .player-score.compact .ps-score {

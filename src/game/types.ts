@@ -64,6 +64,8 @@ export interface Player {
   puffsGiven: number
 }
 
+export type PartyIntensity = 'chill' | 'standard' | 'wild'
+
 export interface GameSettings {
   gameMode: GameMode
   boardTheme: BoardTheme
@@ -82,6 +84,8 @@ export interface GameSettings {
   drinkRounds: 3 | 5 | 7
   /** Smoke Session: how many rounds */
   smokeRounds: 3 | 5 | 7
+  /** Pub / Smoke drink & puff intensity */
+  partyIntensity: PartyIntensity
 }
 
 export interface ThrowLogEntry {
@@ -176,6 +180,7 @@ export const DEFAULT_SETTINGS: GameSettings = {
   atcDoublesOnly: false,
   drinkRounds: 5,
   smokeRounds: 5,
+  partyIntensity: 'standard',
 }
 
 export const BOARD_ORDER = [

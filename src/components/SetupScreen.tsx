@@ -4,6 +4,7 @@ import type {
   GameMode,
   GameSettings,
   MatchLength,
+  PartyIntensity,
   StartingScore,
 } from '../game/types'
 import {
@@ -11,6 +12,7 @@ import {
   DEFAULT_SETTINGS,
   GAME_MODE_INFO,
 } from '../game/types'
+import { clearRoster, loadRoster } from '../game/roster'
 import './SetupScreen.css'
 
 interface SetupScreenProps {
@@ -31,9 +33,16 @@ const STEP_LABELS: Record<SetupStep, string> = {
 }
 
 export function SetupScreen({ initialSettings, onStart }: SetupScreenProps) {
+  const savedRoster = loadRoster()
   const [step, setStep] = useState<SetupStep>('mode')
-  const [partyMode, setPartyMode] = useState<'solo' | 'multi'>('multi')
-  const [names, setNames] = useState(['Player 1', 'Player 2'])
+  const [partyMode, setPartyMode] = useState<'solo' | 'multi'>(
+    savedRoster.length === 1 ? 'solo' : 'multi',
+  )
+  const [names, setNames] = useState(() =>
+    savedRoster.length > 0
+      ? savedRoster
+      : ['Player 1', 'Player 2'],
+  )
   const [settings, setSettings] = useState<GameSettings>({
     ...DEFAULT_SETTINGS,
     ...initialSettings,
@@ -252,6 +261,19 @@ export function SetupScreen({ initialSettings, onStart }: SetupScreenProps) {
                   Add player ({names.length}/8)
                 </button>
               )}
+              {savedRoster.length > 0 && (
+                <button
+                  type="button"
+                  className="ghost roster-clear"
+                  onClick={() => {
+                    clearRoster()
+                    setNames(partyMode === 'solo' ? ['Player 1'] : ['Player 1', 'Player 2'])
+                    setFirstIndex(0)
+                  }}
+                >
+                  Clear saved roster
+                </button>
+              )}
             </section>
 
             {!isSolo && (
@@ -347,22 +369,50 @@ export function SetupScreen({ initialSettings, onStart }: SetupScreenProps) {
                       <option value="straight-out">Straight out</option>
                     </select>
                   </label>
+                  <label>
+                    Drink intensity
+                    <select
+                      value={settings.partyIntensity ?? 'standard'}
+                      onChange={(e) =>
+                        patch({ partyIntensity: e.target.value as PartyIntensity })
+                      }
+                    >
+                      <option value="chill">Chill (lighter)</option>
+                      <option value="standard">Standard</option>
+                      <option value="wild">Wild (x2)</option>
+                    </select>
+                  </label>
                 </>
               )}
               {isSmoke && (
-                <label>
-                  Session rounds
-                  <select
-                    value={settings.smokeRounds}
-                    onChange={(e) =>
-                      patch({ smokeRounds: Number(e.target.value) as 3 | 5 | 7 })
-                    }
-                  >
-                    <option value={3}>3 rounds</option>
-                    <option value={5}>5 rounds</option>
-                    <option value={7}>7 rounds</option>
-                  </select>
-                </label>
+                <>
+                  <label>
+                    Session rounds
+                    <select
+                      value={settings.smokeRounds}
+                      onChange={(e) =>
+                        patch({ smokeRounds: Number(e.target.value) as 3 | 5 | 7 })
+                      }
+                    >
+                      <option value={3}>3 rounds</option>
+                      <option value={5}>5 rounds</option>
+                      <option value={7}>7 rounds</option>
+                    </select>
+                  </label>
+                  <label>
+                    Puff intensity
+                    <select
+                      value={settings.partyIntensity ?? 'standard'}
+                      onChange={(e) =>
+                        patch({ partyIntensity: e.target.value as PartyIntensity })
+                      }
+                    >
+                      <option value="chill">Chill (lighter)</option>
+                      <option value="standard">Standard</option>
+                      <option value="wild">Wild (x2)</option>
+                    </select>
+                  </label>
+                </>
               )}
               {!isX01 && !isPub && !isSmoke && (
                 <p className="rules-lede">{GAME_MODE_INFO[settings.gameMode].blurb}</p>

@@ -93,35 +93,37 @@ export function parseVoiceCommand(transcript: string): VoiceCommand | null {
     }
   }
 
-  // "triple twenty", "triples 20", "double sixteen", "single five"
+  // "treble twenty", "triple twenty", "triples 20", "double sixteen", "single five"
   const spoken = text.match(
-    /\b(triples?|doubles?|singles?)\s+([0-9]{1,2}|[a-z]+)\b/,
+    /\b(trebles?|triples?|doubles?|singles?)\s+([0-9]{1,2}|[a-z]+)\b/,
   )
   if (spoken) {
     const seg = parseSegmentToken(spoken[2])
     if (seg != null) {
       const kind = spoken[1]
-      const multiplier: Multiplier = kind.startsWith('triple')
-        ? 3
-        : kind.startsWith('double')
-          ? 2
-          : 1
+      const multiplier: Multiplier =
+        kind.startsWith('treble') || kind.startsWith('triple')
+          ? 3
+          : kind.startsWith('double')
+            ? 2
+            : 1
       if (multiplier === 3 && seg > 20) return null
       return hit(seg, multiplier)
     }
   }
 
-  // "20 triple" / "sixteen double" (score-then-multiplier)
-  const trailing = text.match(/\b([0-9]{1,2}|[a-z]+)\s+(triples?|doubles?|singles?)\b/)
+  // "20 treble" / "sixteen double" (score-then-multiplier)
+  const trailing = text.match(/\b([0-9]{1,2}|[a-z]+)\s+(trebles?|triples?|doubles?|singles?)\b/)
   if (trailing) {
     const seg = parseSegmentToken(trailing[1])
     if (seg != null) {
       const kind = trailing[2]
-      const multiplier: Multiplier = kind.startsWith('triple')
-        ? 3
-        : kind.startsWith('double')
-          ? 2
-          : 1
+      const multiplier: Multiplier =
+        kind.startsWith('treble') || kind.startsWith('triple')
+          ? 3
+          : kind.startsWith('double')
+            ? 2
+            : 1
       if (multiplier === 3 && seg > 20) return null
       return hit(seg, multiplier)
     }

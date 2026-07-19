@@ -227,6 +227,24 @@
   white-space: nowrap;
 }
 
+.voice-bar.has-pending {
+  border-color: rgba(226, 169, 59, 0.45);
+  background: linear-gradient(120deg, rgba(226, 169, 59, 0.14), rgba(255, 255, 255, 0.03));
+}
+
+.voice-confirm-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  justify-content: flex-end;
+}
+
+.voice-confirm-yes {
+  border-color: #e2a93b !important;
+  color: #ffd978 !important;
+  background: rgba(226, 169, 59, 0.16) !important;
+}
+
 @keyframes voice-pulse {
   0% {
     box-shadow: 0 0 0 0 rgba(109, 214, 160, 0.5);
@@ -236,6 +254,40 @@
   }
   100% {
     box-shadow: 0 0 0 0 rgba(109, 214, 160, 0);
+  }
+}
+
+.game-screen.spectator-mode .game-layout {
+  grid-template-columns: minmax(280px, 380px) minmax(0, 1fr);
+}
+
+.game-screen.spectator-mode .game-right {
+  display: none;
+}
+
+.game-screen.spectator-mode .turn-hero-value {
+  font-size: clamp(4rem, 12vw, 7rem);
+}
+
+.game-screen.spectator-mode .turn-banner h2 {
+  font-size: clamp(2.4rem, 6vw, 3.6rem);
+}
+
+.game-screen.spectator-mode .match-score {
+  font-size: clamp(3rem, 9vw, 5rem);
+}
+
+.game-screen.spectator-mode .ps-score {
+  font-size: clamp(3.2rem, 8vw, 5rem);
+}
+
+.game-screen.spectator-mode .dartboard-stage {
+  transform: scale(1.04);
+}
+
+@media (max-width: 1100px) {
+  .game-screen.spectator-mode .game-layout {
+    grid-template-columns: 1fr;
   }
 }
 

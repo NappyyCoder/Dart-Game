@@ -34,10 +34,66 @@
     0 0 56px rgba(226, 169, 59, 0.22);
 }
 
-.overlay-actions .primary {
-  background: linear-gradient(180deg, #efc15a 0%, var(--brass) 55%, var(--brass-deep) 100%);
+.overlay-card.recap {
+  width: min(100%, 520px);
+  text-align: left;
+}
+
+.overlay-card.recap h2,
+.overlay-card.recap .overlay-kicker,
+.overlay-card.recap .overlay-copy {
+  text-align: center;
+}
+
+.recap-list {
+  list-style: none;
+  margin: 0 0 1.1rem;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  max-height: min(42vh, 320px);
+  overflow: auto;
+}
+
+.recap-list li {
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 10px;
+  padding: 0.65rem 0.75rem;
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.recap-list li.winner {
+  border-color: rgba(226, 169, 59, 0.45);
+  background: rgba(226, 169, 59, 0.1);
+}
+
+.recap-name {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-family: 'Barlow Condensed', sans-serif;
+  margin-bottom: 0.35rem;
+}
+
+.recap-badge {
+  font-size: 0.7rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
   color: #14110d;
-  box-shadow: 0 8px 24px rgba(226, 169, 59, 0.28);
+  background: var(--brass, #e2a93b);
+  border-radius: 4px;
+  padding: 0.1rem 0.35rem;
+  font-weight: 700;
+}
+
+.recap-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.75rem;
+  color: #a59d91;
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 0.95rem;
 }
 
 .overlay-kicker {

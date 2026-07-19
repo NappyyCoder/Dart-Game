@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { suggestCheckout } from '../game/checkouts'
+import { checkoutHighlightSegments, suggestCheckout } from '../game/checkouts'
 import { applyDartToPlayer, legsToWin } from '../game/engine'
 import {
   applyAroundTheClockDart,
@@ -10,6 +10,7 @@ import {
   modeHint,
   startingScoreForMode,
 } from '../game/modes'
+import { saveRoster } from '../game/roster'
 import {
   playBust,
   playCheers,
@@ -167,7 +168,7 @@ export function useGame() {
 
   const checkoutHint = useMemo(() => {
     if (!currentPlayer || state.phase !== 'playing') return null
-    if (state.settings.gameMode === 'x01') {
+    if (state.settings.gameMode === 'x01' || state.settings.gameMode === 'pub-night') {
       return suggestCheckout(currentPlayer.score, state.settings.finishRule)
     }
     return modeHint(
@@ -188,26 +189,41 @@ export function useGame() {
 
   const highlightSegments = useMemo(() => {
     if (!currentPlayer || state.phase !== 'playing') return [] as number[]
-    switch (state.settings.gameMode) {
+    const mode = state.settings.gameMode
+    if (mode === 'x01' || mode === 'pub-night') {
+      const coach = checkoutHighlightSegments(
+        currentPlayer.score,
+        state.settings.finishRule,
+      )
+      if (coach.segments.length) return coach.segments
+      if (mode === 'pub-night') return [1, 25]
+      return []
+    }
+    switch (mode) {
       case 'around-the-clock':
         return [currentPlayer.atcTarget]
       case 'cricket':
         return [15, 16, 17, 18, 19, 20, 25]
       case 'shanghai':
         return [state.shanghaiRound]
-      case 'pub-night':
-        return [1, 25]
       case 'smoke-session':
         return [13, 25]
       default:
         return []
     }
-  }, [currentPlayer, state.phase, state.settings.gameMode, state.shanghaiRound])
+  }, [
+    currentPlayer,
+    state.phase,
+    state.settings.gameMode,
+    state.settings.finishRule,
+    state.shanghaiRound,
+  ])
 
   const startMatch = useCallback(
     (names: string[], settings: GameSettings, firstPlayerIndex = 0) => {
       const cleaned = names.map((n) => n.trim()).filter(Boolean)
       if (cleaned.length < 1 || cleaned.length > 8) return
+      saveRoster(cleaned)
 
       const first = ((firstPlayerIndex % cleaned.length) + cleaned.length) % cleaned.length
       const players = buildPlayers(cleaned, settings)
@@ -400,7 +416,7 @@ export function useGame() {
           s.scoreAtTurnStart,
         )
       } else if (mode === 'smoke-session') {
-        result = applySmokeSessionDart(s.players, s.currentPlayerIndex, hit)
+        result = applySmokeSessionDart(s.players, s.currentPlayerIndex, hit, s.settings)
       } else {
         result = applyShanghaiDart(s.players, s.currentPlayerIndex, hit, s.shanghaiRound)
       }
@@ -603,7 +619,7 @@ export function useGame() {
             s.scoreAtTurnStart,
           ).players
         } else if (mode === 'smoke-session') {
-          rebuilt = applySmokeSessionDart(rebuilt, s.currentPlayerIndex, dart).players
+          rebuilt = applySmokeSessionDart(rebuilt, s.currentPlayerIndex, dart, s.settings).players
         } else {
           rebuilt = applyShanghaiDart(rebuilt, s.currentPlayerIndex, dart, s.shanghaiRound).players
         }
@@ -797,6 +813,93 @@ export function useGame() {
     setState((s) => ({ ...s, settings: { ...s.settings, boardTheme } }))
   }, [])
 
+  /** Manual correction when a throw or drink count was recorded wrong. */
+  const correctScore = useCallback(
+    (
+      playerIndex: number,
+      fields: {
+        score?: number
+        atcTarget?: number
+        drinksTaken?: number
+        drinksGiven?: number
+        puffsGiven?: number
+        legsWon?: number
+      },
+    ) => {
+      setState((s) => {
+        if (s.phase !== 'playing' || s.drinkEvent || s.smokeEvent) return s
+        const player = s.players[playerIndex]
+        if (!player) return s
+
+        const mode = s.settings.gameMode
+        const clampInt = (n: number, min: number, max: number) =>
+          Math.max(min, Math.min(max, Math.round(n)))
+
+        const players = s.players.map((p, i) => {
+          if (i !== playerIndex) return p
+          const next = { ...p, currentTurnDarts: [] as DartHit[] }
+
+          if (mode === 'around-the-clock' && fields.atcTarget !== undefined) {
+            const t = clampInt(fields.atcTarget, 1, 26)
+            next.atcTarget = t
+            next.score = t > 25 ? 26 : t
+          } else if (fields.score !== undefined) {
+            const maxScore =
+              mode === 'x01' || mode === 'pub-night'
+                ? s.settings.startingScore
+                : mode === 'smoke-session'
+                  ? 999
+                  : 9999
+            next.score = clampInt(fields.score, 0, maxScore)
+          }
+
+          if (fields.drinksTaken !== undefined) {
+            next.drinksTaken = clampInt(fields.drinksTaken, 0, 999)
+          }
+          if (fields.drinksGiven !== undefined) {
+            next.drinksGiven = clampInt(fields.drinksGiven, 0, 999)
+          }
+          if (fields.puffsGiven !== undefined) {
+            next.puffsGiven = clampInt(fields.puffsGiven, 0, 999)
+          }
+          if (fields.legsWon !== undefined && mode === 'x01') {
+            next.legsWon = clampInt(fields.legsWon, 0, legsToWin(s.settings.matchLength))
+          }
+
+          return next
+        })
+
+        const corrected = players[playerIndex]
+        const snap =
+          playerIndex === s.currentPlayerIndex
+            ? turnSnapshot(corrected, players)
+            : {
+                allScoresAtTurnStart: s.allScoresAtTurnStart.map((v, i) =>
+                  i === playerIndex ? corrected.score : v,
+                ),
+                allDrinksGivenAtTurnStart: s.allDrinksGivenAtTurnStart.map((v, i) =>
+                  i === playerIndex ? corrected.drinksGiven : v,
+                ),
+                allDrinksTakenAtTurnStart: s.allDrinksTakenAtTurnStart.map((v, i) =>
+                  i === playerIndex ? corrected.drinksTaken : v,
+                ),
+                allPuffsGivenAtTurnStart: s.allPuffsGivenAtTurnStart.map((v, i) =>
+                  i === playerIndex ? corrected.puffsGiven : v,
+                ),
+              }
+
+        return {
+          ...s,
+          players,
+          ...snap,
+          lastEvent: null,
+          statusMessage: `${corrected.name} — score adjusted`,
+        }
+      })
+    },
+    [],
+  )
+
   return {
     state,
     currentPlayer,
@@ -813,5 +916,6 @@ export function useGame() {
     resetToSetup,
     goToSetup,
     setBoardTheme,
+    correctScore,
   }
 }

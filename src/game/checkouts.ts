@@ -1,3 +1,5 @@
+import type { FinishRule, Multiplier } from './types'
+
 /** Common checkout routes for remaining ≤ 170 (double-out). */
 const CHECKOUTS: Record<number, string> = {
   170: 'T20 T20 Bull',
@@ -43,7 +45,7 @@ const CHECKOUTS: Record<number, string> = {
   123: 'T19 T16 D9',
   122: 'T18 T18 D7',
   121: 'T20 T11 D14',
-  120: 'T20 T20 D10',
+  120: 'T20 S20 D20',
   119: 'T19 T12 D13',
   118: 'T20 T18 D2',
   117: 'T20 T17 D3',
@@ -64,7 +66,7 @@ const CHECKOUTS: Record<number, string> = {
   102: 'T20 T10 D6',
   101: 'T17 T10 D10',
   100: 'T20 D20',
-  99: 'T19 D21', // invalid — use T19 S10 D16 style; fix below
+  99: 'T19 S10 D16',
   98: 'T20 D19',
   97: 'T19 D20',
   96: 'T20 D18',
@@ -164,14 +166,9 @@ const CHECKOUTS: Record<number, string> = {
   2: 'D1',
 }
 
-// Fix invalid entry
-CHECKOUTS[99] = 'T19 S10 D16'
-CHECKOUTS[120] = 'T20 S20 D20'
+export type CheckoutDart = { segment: number; multiplier: Multiplier; label: string }
 
-export function suggestCheckout(
-  remaining: number,
-  finishRule: 'double-out' | 'straight-out',
-): string | null {
+export function suggestCheckout(remaining: number, finishRule: FinishRule): string | null {
   if (remaining <= 0 || remaining > 170) return null
   if (finishRule === 'straight-out') {
     if (remaining <= 60) return `${remaining}`
@@ -179,4 +176,56 @@ export function suggestCheckout(
     return `T20 T20 + ${remaining - 120}`
   }
   return CHECKOUTS[remaining] ?? null
+}
+
+/** Parse a checkout route string into board targets. */
+export function parseCheckoutRoute(route: string): CheckoutDart[] {
+  const parts = route
+    .replace(/\+/g, ' ')
+    .split(/\s+/)
+    .map((p) => p.trim())
+    .filter(Boolean)
+
+  const out: CheckoutDart[] = []
+  for (const part of parts) {
+    const upper = part.toUpperCase()
+    if (upper === 'BULL' || upper === 'BULLSEYE') {
+      out.push({ segment: 25, multiplier: 2, label: 'Bull' })
+      continue
+    }
+    if (upper === 'OUTER' || upper.startsWith('OUTER')) {
+      out.push({ segment: 25, multiplier: 1, label: 'Outer Bull' })
+      continue
+    }
+    const m = upper.match(/^(T|D|S)?(\d{1,2})$/)
+    if (!m) {
+      const n = Number(part)
+      if (Number.isInteger(n) && n >= 1 && n <= 60) {
+        // straight-out leftover like "40"
+        if (n <= 20) out.push({ segment: n, multiplier: 1, label: `S${n}` })
+        else if (n === 25) out.push({ segment: 25, multiplier: 1, label: 'Outer Bull' })
+        else if (n === 50) out.push({ segment: 25, multiplier: 2, label: 'Bull' })
+      }
+      continue
+    }
+    const multChar = m[1] ?? 'S'
+    const seg = Number(m[2])
+    if (seg < 1 || seg > 20) continue
+    const multiplier: Multiplier = multChar === 'T' ? 3 : multChar === 'D' ? 2 : 1
+    out.push({ segment: seg, multiplier, label: `${multChar}${seg}` })
+  }
+  return out
+}
+
+/** Segments to light up for the suggested checkout (next dart first). */
+export function checkoutHighlightSegments(
+  remaining: number,
+  finishRule: FinishRule,
+): { segments: number[]; primary: number | null; route: string | null } {
+  const route = suggestCheckout(remaining, finishRule)
+  if (!route) return { segments: [], primary: null, route: null }
+  const darts = parseCheckoutRoute(route)
+  if (!darts.length) return { segments: [], primary: null, route }
+  const segments = [...new Set(darts.map((d) => d.segment))]
+  return { segments, primary: darts[0].segment, route }
 }

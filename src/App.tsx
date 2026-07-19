@@ -36,6 +36,7 @@ export default function App() {
         onResetSetup={game.resetToSetup}
         onGoToSetup={game.goToSetup}
         onThemeChange={game.setBoardTheme}
+        onCorrectScore={game.correctScore}
       />
     </div>
   )
