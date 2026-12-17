@@ -1,4 +1,4 @@
-import type { DartHit, FinishRule, GameSettings, Player } from './types'
+import { copyPlayer, type DartHit, type FinishRule, type GameSettings, type Player } from './types'
 
 export interface ApplyDartResult {
   players: Player[]
@@ -71,10 +71,11 @@ export function applyDartToPlayer(
   hit: DartHit,
   settings: GameSettings,
   scoreAtTurnStart: number,
+  visitLength = 3,
 ): ApplyDartResult {
   const player = players[playerIndex]
   const evaluation = evaluateDart(player, hit, settings, scoreAtTurnStart)
-  const nextPlayers = players.map((p) => ({ ...p, stats: { ...p.stats }, currentTurnDarts: [...p.currentTurnDarts] }))
+  const nextPlayers = players.map((p) => copyPlayer(p))
   const target = nextPlayers[playerIndex]
 
   target.currentTurnDarts = [...target.currentTurnDarts, hit]
@@ -118,7 +119,7 @@ export function applyDartToPlayer(
     }
   }
 
-  const turnComplete = target.currentTurnDarts.length >= 3
+  const turnComplete = target.currentTurnDarts.length >= visitLength
   if (turnComplete) {
     const turnTotal = target.currentTurnDarts.reduce((s, d) => s + d.points, 0)
     // More accurate: difference from turn start

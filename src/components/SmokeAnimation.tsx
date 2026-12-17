@@ -5,6 +5,7 @@ import './SmokeAnimation.css'
 interface SmokeAnimationProps {
   event: SmokeEvent | null
   onDone: () => void
+  onUndo?: () => void
 }
 
 const SMOKE_LOCK_MS: Record<SmokeEvent['kind'], number> = {
@@ -31,7 +32,7 @@ const WAIT_LABEL: Record<SmokeEvent['kind'], string> = {
   hotbox: 'Still in the hotbox…',
 }
 
-export function SmokeAnimation({ event, onDone }: SmokeAnimationProps) {
+export function SmokeAnimation({ event, onDone, onUndo }: SmokeAnimationProps) {
   const [canContinue, setCanContinue] = useState(false)
   const [progress, setProgress] = useState(0)
 
@@ -138,6 +139,11 @@ export function SmokeAnimation({ event, onDone }: SmokeAnimationProps) {
         >
           {canContinue ? CONFIRM_LABEL[event.kind] : WAIT_LABEL[event.kind]}
         </button>
+        {onUndo && (
+          <button type="button" className="party-undo" onClick={onUndo}>
+            Undo that dart
+          </button>
+        )}
       </div>
     </div>
   )

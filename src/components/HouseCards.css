@@ -1,0 +1,405 @@
+.house-hand {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  padding: 0.75rem 0.8rem 0.7rem;
+  border-radius: 16px;
+  border: 1px solid rgba(226, 169, 59, 0.28);
+  background:
+    radial-gradient(120% 80% at 0% 0%, rgba(226, 169, 59, 0.14), transparent 55%),
+    rgba(255, 255, 255, 0.03);
+}
+
+.house-hand.heat-level-3,
+.house-hand.heat-level-4 {
+  border-color: rgba(255, 122, 46, 0.55);
+  box-shadow: 0 0 24px rgba(255, 122, 46, 0.16);
+}
+
+.house-hand.heat-level-5 {
+  border-color: rgba(255, 217, 120, 0.8);
+  box-shadow: 0 0 28px rgba(255, 217, 120, 0.22);
+}
+
+.house-hand-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 0.75rem;
+}
+
+.house-kicker,
+.card-rarity,
+.card-moment-kicker,
+.heat-name {
+  margin: 0;
+  font-family: var(--font-ui);
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: #e2a93b;
+  font-size: 0.78rem;
+}
+
+.heat-meter {
+  display: flex;
+  align-items: center;
+  gap: 0.28rem;
+  margin-top: 0.28rem;
+}
+
+.flame {
+  width: 0.72rem;
+  height: 0.95rem;
+  border-radius: 50% 50% 45% 45%;
+  background: rgba(255, 255, 255, 0.08);
+  box-shadow: inset 0 -4px 0 rgba(0, 0, 0, 0.25);
+}
+
+.flame.on {
+  background: linear-gradient(#ffe7a3, #ff7a2e 55%, #c2410c);
+  box-shadow: 0 0 10px rgba(255, 122, 46, 0.65);
+}
+
+.heat-level-5 .flame.on {
+  background: linear-gradient(#fff6d4, #ffd978 40%, #f59e0b);
+  animation: flame-lick 0.9s ease-in-out infinite;
+}
+
+.heat-name {
+  margin-left: 0.25rem;
+  color: #f5efe4;
+  letter-spacing: 0.08em;
+}
+
+.armed-chip {
+  margin: 0;
+  padding: 0.28rem 0.6rem;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 217, 120, 0.55);
+  background: rgba(226, 169, 59, 0.14);
+  color: #ffd978;
+  font-family: var(--font-ui);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  font-size: 0.85rem;
+}
+
+.armed-chip.waiting {
+  border-color: rgba(61, 255, 176, 0.55);
+  background: rgba(61, 255, 176, 0.12);
+  color: #b8ffe0;
+  max-width: 14rem;
+  line-height: 1.25;
+  text-align: right;
+}
+
+.house-action-line {
+  margin: 0.15rem 0 0.2rem;
+  color: #cfc7ba;
+  font-size: 0.88rem;
+  line-height: 1.3;
+}
+
+.card-timing {
+  align-self: flex-start;
+  border-radius: 999px;
+  padding: 0.08rem 0.42rem;
+  font-family: var(--font-ui);
+  font-size: 0.72rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  font-weight: 700;
+}
+
+.card-timing.timing-arm {
+  background: rgba(40, 90, 160, 0.18);
+  color: #1d4f8c;
+  border: 1px solid rgba(40, 90, 160, 0.35);
+}
+
+.card-timing.timing-instant {
+  background: rgba(18, 168, 116, 0.18);
+  color: #0f6b4a;
+  border: 1px solid rgba(18, 168, 116, 0.4);
+}
+
+.card-row {
+  display: flex;
+  gap: 0.65rem;
+  overflow-x: auto;
+  padding: 0.15rem 0.1rem 0.35rem;
+  scroll-snap-type: x mandatory;
+}
+
+.hand-empty,
+.house-hint,
+.aim-row p {
+  margin: 0;
+  color: #b8b0a4;
+  font-size: 0.95rem;
+}
+
+.house-card {
+  position: relative;
+  flex: 0 0 138px;
+  scroll-snap-align: start;
+  text-align: left;
+  border-radius: 14px;
+  padding: 0.6rem 0.65rem 0.65rem;
+  min-height: 128px;
+  display: flex;
+  flex-direction: column;
+  gap: 0.28rem;
+  cursor: pointer;
+  color: #24180f;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.45), transparent 28%),
+    #f4e7cf;
+  border: 1px solid rgba(80, 52, 20, 0.35);
+  box-shadow: 0 10px 18px rgba(0, 0, 0, 0.28);
+  transform: rotate(var(--tilt, -1.5deg));
+  transition: transform 0.18s var(--ease-out), box-shadow 0.18s ease;
+}
+
+.house-card.fan-0 { --tilt: -2.2deg; }
+.house-card.fan-1 { --tilt: 1.4deg; }
+.house-card.fan-2 { --tilt: -0.6deg; }
+
+.house-card:hover:not(:disabled),
+.house-card:focus-visible {
+  transform: translateY(-6px) rotate(0deg);
+  box-shadow: 0 16px 28px rgba(0, 0, 0, 0.35);
+}
+
+.house-card:disabled {
+  cursor: default;
+  opacity: 0.72;
+}
+
+.house-card.rarity-wild {
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.35), transparent 30%),
+    #ffd7b0;
+  border-color: #c2410c;
+}
+
+.house-card.rarity-legendary {
+  background:
+    linear-gradient(120deg, rgba(255, 255, 255, 0.55), transparent 36%),
+    linear-gradient(160deg, #ffe7a8, #f0b429 42%, #fff4d2);
+  border-color: #8a5a00;
+  animation: legend-sheen 2.8s linear infinite;
+}
+
+.card-new {
+  position: absolute;
+  top: 0.45rem;
+  right: 0.45rem;
+  background: #c2410c;
+  color: #fff8ee;
+  border-radius: 999px;
+  padding: 0.05rem 0.4rem;
+  font-family: var(--font-ui);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  font-size: 0.72rem;
+}
+
+.card-name {
+  font-family: var(--font-display);
+  font-size: 1.45rem;
+  letter-spacing: 0.03em;
+  line-height: 0.95;
+}
+
+.card-kicker {
+  font-style: italic;
+  color: #6d4c2d;
+  font-size: 0.86rem;
+}
+
+.card-rule {
+  margin-top: auto;
+  color: #3a2918;
+  font-size: 0.86rem;
+  line-height: 1.2;
+}
+
+.aim-targets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-top: 0.45rem;
+}
+
+.aim-target {
+  border: 1px solid rgba(226, 169, 59, 0.45);
+  background: rgba(226, 169, 59, 0.12);
+  color: #f5efe4;
+  border-radius: 999px;
+  padding: 0.35rem 0.75rem;
+  cursor: pointer;
+  font-family: var(--font-ui);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.aim-target.cancel {
+  background: transparent;
+  color: #b8b0a4;
+}
+
+.card-moment {
+  position: fixed;
+  left: 50%;
+  top: 4.6rem;
+  transform: translateX(-50%);
+  z-index: 34;
+  width: min(420px, calc(100% - 1.5rem));
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  text-align: left;
+  padding: 0.85rem 1rem;
+  border-radius: 16px;
+  border: 1px solid rgba(255, 217, 120, 0.55);
+  background: rgba(18, 14, 10, 0.94);
+  color: #f5efe4;
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
+  cursor: pointer;
+  animation: moment-in 0.35s var(--ease-out);
+}
+
+.card-moment strong {
+  font-family: var(--font-display);
+  font-size: 1.8rem;
+  letter-spacing: 0.04em;
+  font-weight: 400;
+}
+
+.card-moment.tone-heat {
+  border-color: #ff7a2e;
+  box-shadow: 0 0 32px rgba(255, 122, 46, 0.28), 0 18px 40px rgba(0, 0, 0, 0.45);
+}
+
+.card-moment.rarity-legendary strong {
+  color: #ffd978;
+}
+
+.turn-bark {
+  margin: 0.35rem 0 0;
+  color: #ffd978;
+  font-size: 0.95rem;
+  max-width: 38rem;
+}
+
+.heat-chip {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 999px;
+  padding: 0.02rem 0.45rem;
+  background: rgba(255, 122, 46, 0.18);
+  color: #ffb067;
+  font-size: 0.75rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.heat-chip.max {
+  background: rgba(255, 217, 120, 0.2);
+  color: #ffd978;
+}
+
+.game-screen.heat-hot {
+  box-shadow: inset 0 0 80px rgba(255, 122, 46, 0.08);
+}
+
+.game-screen.heat-max {
+  box-shadow: inset 0 0 90px rgba(255, 217, 120, 0.12);
+}
+
+.ps-heat {
+  display: flex;
+  align-items: center;
+  gap: 0.18rem;
+  margin-top: 0.25rem;
+}
+
+.ps-heat i {
+  width: 0.42rem;
+  height: 0.58rem;
+  border-radius: 50% 50% 45% 45%;
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.ps-heat i.on {
+  background: linear-gradient(#ffe7a3, #ff7a2e);
+}
+
+.ps-heat em {
+  margin-left: 0.28rem;
+  font-style: normal;
+  font-size: 0.72rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #ffb067;
+}
+
+.ps-mini-cards {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  margin-top: 0.35rem;
+}
+
+.ps-mini-cards span,
+.ps-armed {
+  font-size: 0.75rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #d9c7a2;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 999px;
+  padding: 0.05rem 0.4rem;
+}
+
+.player-score.on-fire {
+  box-shadow: 0 0 0 1px rgba(255, 122, 46, 0.45), 0 10px 24px rgba(0, 0, 0, 0.25);
+}
+
+.overlay-album {
+  margin: -0.4rem 0 1rem;
+  color: #ffd978;
+  font-family: var(--font-ui);
+  letter-spacing: 0.03em;
+}
+
+@keyframes flame-lick {
+  50% { transform: scaleY(1.12) translateY(-1px); }
+}
+
+@keyframes legend-sheen {
+  50% { filter: brightness(1.08); }
+}
+
+@keyframes moment-in {
+  from { opacity: 0; transform: translateX(-50%) translateY(-8px); }
+  to { opacity: 1; transform: translateX(-50%) translateY(0); }
+}
+
+@media (max-width: 720px) {
+  .card-moment {
+    top: auto;
+    bottom: calc(5.4rem + env(safe-area-inset-bottom));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .house-card,
+  .flame.on,
+  .house-card.rarity-legendary,
+  .card-moment {
+    animation: none;
+    transition: none;
+  }
+}

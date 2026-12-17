@@ -1,0 +1,303 @@
+.card-bg-picker {
+  margin-top: 0.15rem;
+}
+
+.card-bg-picker.compact {
+  margin: 0;
+}
+
+.card-bg-blurb {
+  margin: 0 0 0.55rem;
+  color: #b8b0a4;
+  font-size: 0.88rem;
+  line-height: 1.35;
+}
+
+.card-bg-blurb.compact-blurb {
+  margin: 0.45rem 0 0;
+  font-size: 0.82rem;
+}
+
+.card-bg-group-label {
+  margin: 0.55rem 0 0.35rem;
+  font-family: var(--font-ui);
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #cfc7ba;
+  font-size: 0.78rem;
+}
+
+.card-bg-picker.compact .card-bg-group-label {
+  margin-top: 0.4rem;
+}
+
+.card-bg-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.4rem;
+}
+
+.card-bg-swatch {
+  position: relative;
+  min-height: 64px;
+  border-radius: 10px;
+  border: 2px solid rgba(255, 255, 255, 0.12);
+  overflow: hidden;
+  cursor: pointer;
+  padding: 0.4rem;
+  text-align: left;
+  color: #f5efe4;
+  isolation: isolate;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.25);
+}
+
+.card-bg-swatch::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+
+.card-bg-swatch.selected {
+  border-color: #fff6e4;
+  box-shadow: 0 0 0 1px rgba(226, 169, 59, 0.55);
+}
+
+.card-bg-swatch-label {
+  position: relative;
+  z-index: 1;
+  display: block;
+  font-family: var(--font-ui);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.65);
+  line-height: 1.15;
+}
+
+.card-bg-picker.compact .card-bg-swatch {
+  min-height: 44px;
+}
+
+.card-bg-picker.compact .card-bg-swatch-label {
+  font-size: 0.66rem;
+}
+
+@media (max-width: 560px) {
+  .card-bg-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* Shared turn-card surface treatments (hero + announce + swatches).
+   Photo art with a readability veil so text stays legible. */
+
+.turn-banner.turn-hero.card-bg-beer-foam,
+.turn-announce.card-bg-beer-foam,
+.card-bg-beer-foam {
+  background-color: #3a2208;
+  background-image:
+    linear-gradient(180deg, rgba(0,0,0,0.18), rgba(0,0,0,0.52)),
+    url('/card-bgs/beer-foam.jpg');
+  background-size: cover;
+  background-position: center;
+  border-color: rgba(255, 214, 140, 0.45);
+}
+
+.turn-banner.turn-hero.card-bg-rubber-chicken,
+.turn-announce.card-bg-rubber-chicken,
+.card-bg-rubber-chicken {
+  background-color: #5c3b00;
+  background-image:
+    linear-gradient(180deg, rgba(255,255,255,0.08), rgba(0,0,0,0.28)),
+    url('/card-bgs/rubber-chicken.jpg');
+  background-size: cover;
+  background-position: center;
+  border-color: rgba(255, 209, 102, 0.55);
+  color: #2a1600;
+}
+
+.card-bg-rubber-chicken .card-bg-swatch-label {
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.3);
+}
+
+.turn-banner.turn-hero.card-bg-miss-magnet,
+.turn-announce.card-bg-miss-magnet,
+.card-bg-miss-magnet {
+  background-color: #0f1724;
+  background-image:
+    linear-gradient(180deg, rgba(0,0,0,0.18), rgba(0,0,0,0.52)),
+    url('/card-bgs/miss-magnet.jpg');
+  background-size: cover;
+  background-position: center;
+  border-color: rgba(155, 183, 212, 0.4);
+}
+
+.turn-banner.turn-hero.card-bg-hot-dog,
+.turn-announce.card-bg-hot-dog,
+.card-bg-hot-dog {
+  background-color: #4a1208;
+  background-image:
+    linear-gradient(180deg, rgba(255,255,255,0.08), rgba(0,0,0,0.28)),
+    url('/card-bgs/hot-dog.jpg');
+  background-size: cover;
+  background-position: center;
+  border-color: rgba(255, 209, 102, 0.5);
+  color: #2a1600;
+}
+
+.card-bg-hot-dog .card-bg-swatch-label {
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.3);
+}
+
+.turn-banner.turn-hero.card-bg-banana-peel,
+.turn-announce.card-bg-banana-peel,
+.card-bg-banana-peel {
+  background-color: #3d3200;
+  background-image:
+    linear-gradient(180deg, rgba(255,255,255,0.08), rgba(0,0,0,0.28)),
+    url('/card-bgs/banana-peel.jpg');
+  background-size: cover;
+  background-position: center;
+  border-color: rgba(244, 211, 94, 0.5);
+  color: #2a1600;
+}
+
+.card-bg-banana-peel .card-bg-swatch-label {
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.3);
+}
+
+.turn-banner.turn-hero.card-bg-lucky-socks,
+.turn-announce.card-bg-lucky-socks,
+.card-bg-lucky-socks {
+  background-color: #12182a;
+  background-image:
+    linear-gradient(180deg, rgba(0,0,0,0.18), rgba(0,0,0,0.52)),
+    url('/card-bgs/lucky-socks.jpg');
+  background-size: cover;
+  background-position: center;
+  border-color: rgba(122, 211, 122, 0.4);
+}
+
+.turn-banner.turn-hero.card-bg-disco-oche,
+.turn-announce.card-bg-disco-oche,
+.card-bg-disco-oche {
+  background-color: #12081c;
+  background-image:
+    linear-gradient(180deg, rgba(0,0,0,0.18), rgba(0,0,0,0.52)),
+    url('/card-bgs/disco-oche.jpg');
+  background-size: cover;
+  background-position: center;
+  border-color: rgba(255, 107, 53, 0.45);
+}
+
+.turn-banner.turn-hero.card-bg-parked,
+.turn-announce.card-bg-parked,
+.card-bg-parked {
+  background-color: #1a1510;
+  background-image:
+    linear-gradient(180deg, rgba(0,0,0,0.18), rgba(0,0,0,0.52)),
+    url('/card-bgs/parked.jpg');
+  background-size: cover;
+  background-position: center;
+  border-color: rgba(215, 196, 168, 0.35);
+}
+
+.turn-banner.turn-hero.card-bg-brass-oak,
+.turn-announce.card-bg-brass-oak,
+.card-bg-brass-oak {
+  background-color: #1a120c;
+  background-image:
+    linear-gradient(180deg, rgba(0,0,0,0.18), rgba(0,0,0,0.52)),
+    url('/card-bgs/brass-oak.jpg');
+  background-size: cover;
+  background-position: center;
+  border-color: rgba(226, 169, 59, 0.4);
+}
+
+.turn-banner.turn-hero.card-bg-midnight-felt,
+.turn-announce.card-bg-midnight-felt,
+.card-bg-midnight-felt {
+  background-color: #04100b;
+  background-image:
+    linear-gradient(180deg, rgba(0,0,0,0.18), rgba(0,0,0,0.52)),
+    url('/card-bgs/midnight-felt.jpg');
+  background-size: cover;
+  background-position: center;
+  border-color: rgba(196, 165, 116, 0.35);
+}
+
+.turn-banner.turn-hero.card-bg-smoked-glass,
+.turn-announce.card-bg-smoked-glass,
+.card-bg-smoked-glass {
+  background-color: #0c0f12;
+  background-image:
+    linear-gradient(180deg, rgba(0,0,0,0.18), rgba(0,0,0,0.52)),
+    url('/card-bgs/smoked-glass.jpg');
+  background-size: cover;
+  background-position: center;
+  border-color: rgba(215, 208, 197, 0.28);
+}
+
+.turn-banner.turn-hero.card-bg-ember-rail,
+.turn-announce.card-bg-ember-rail,
+.card-bg-ember-rail {
+  background-color: #0a0604;
+  background-image:
+    linear-gradient(180deg, rgba(0,0,0,0.18), rgba(0,0,0,0.52)),
+    url('/card-bgs/ember-rail.jpg');
+  background-size: cover;
+  background-position: center;
+  border-color: rgba(255, 107, 53, 0.4);
+}
+
+.turn-banner.turn-hero.card-bg-arctic-wire,
+.turn-announce.card-bg-arctic-wire,
+.card-bg-arctic-wire {
+  background-color: #0a1018;
+  background-image:
+    linear-gradient(180deg, rgba(0,0,0,0.18), rgba(0,0,0,0.52)),
+    url('/card-bgs/arctic-wire.jpg');
+  background-size: cover;
+  background-position: center;
+  border-color: rgba(168, 218, 220, 0.4);
+}
+
+.turn-banner.turn-hero.card-bg-league-navy,
+.turn-announce.card-bg-league-navy,
+.card-bg-league-navy {
+  background-color: #070d16;
+  background-image:
+    linear-gradient(180deg, rgba(0,0,0,0.18), rgba(0,0,0,0.52)),
+    url('/card-bgs/league-navy.jpg');
+  background-size: cover;
+  background-position: center;
+  border-color: rgba(226, 169, 59, 0.45);
+}
+
+.turn-banner.turn-hero.card-bg-copper-patina,
+.turn-announce.card-bg-copper-patina,
+.card-bg-copper-patina {
+  background-color: #140e0c;
+  background-image:
+    linear-gradient(180deg, rgba(0,0,0,0.18), rgba(0,0,0,0.52)),
+    url('/card-bgs/copper-patina.jpg');
+  background-size: cover;
+  background-position: center;
+  border-color: rgba(42, 157, 143, 0.4);
+}
+
+.turn-banner.turn-hero.card-bg-slate-score,
+.turn-announce.card-bg-slate-score,
+.card-bg-slate-score {
+  background-color: #101316;
+  background-image:
+    linear-gradient(180deg, rgba(0,0,0,0.18), rgba(0,0,0,0.52)),
+    url('/card-bgs/slate-score.jpg');
+  background-size: cover;
+  background-position: center;
+  border-color: rgba(245, 239, 228, 0.28);
+}

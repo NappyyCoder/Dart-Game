@@ -1,4 +1,5 @@
 import {
+  copyPlayer,
   CRICKET_TARGETS,
   type DartHit,
   type DrinkEvent,
@@ -20,12 +21,7 @@ export interface ModeDartResult {
 }
 
 function clonePlayers(players: Player[]): Player[] {
-  return players.map((p) => ({
-    ...p,
-    stats: { ...p.stats },
-    currentTurnDarts: [...p.currentTurnDarts],
-    cricketMarks: { ...p.cricketMarks },
-  }))
+  return players.map((player) => copyPlayer(player))
 }
 
 function isValidAtcHit(hit: DartHit, target: number, doublesOnly: boolean): boolean {
@@ -42,6 +38,7 @@ export function applyAroundTheClockDart(
   playerIndex: number,
   hit: DartHit,
   settings: GameSettings,
+  visitLength = 3,
 ): ModeDartResult {
   const next = clonePlayers(players)
   const player = next[playerIndex]
@@ -81,7 +78,7 @@ export function applyAroundTheClockDart(
     player.score = player.atcTarget // display next target as "score"
   }
 
-  const turnComplete = player.currentTurnDarts.length >= 3
+  const turnComplete = player.currentTurnDarts.length >= visitLength
   if (turnComplete) {
     player.stats.turnsPlayed += 1
     player.lastTurnTotal = player.currentTurnDarts.filter((d) =>
@@ -122,6 +119,7 @@ export function applyCricketDart(
   playerIndex: number,
   hit: DartHit,
   scoreAtTurnStart: number,
+  visitLength = 3,
 ): ModeDartResult {
   const next = clonePlayers(players)
   const player = next[playerIndex]
@@ -162,7 +160,7 @@ export function applyCricketDart(
     player.cricketMarks[segment] = current
   }
 
-  const turnComplete = player.currentTurnDarts.length >= 3
+  const turnComplete = player.currentTurnDarts.length >= visitLength
   if (turnComplete) {
     player.stats.turnsPlayed += 1
     player.lastTurnTotal = Math.max(0, player.score - scoreAtTurnStart)
@@ -199,6 +197,7 @@ export function applyShanghaiDart(
   playerIndex: number,
   hit: DartHit,
   shanghaiRound: number,
+  visitLength = 3,
 ): ModeDartResult {
   const next = clonePlayers(players)
   const player = next[playerIndex]
@@ -228,7 +227,7 @@ export function applyShanghaiDart(
     }
   }
 
-  const turnComplete = player.currentTurnDarts.length >= 3 || shanghaiWin
+  const turnComplete = player.currentTurnDarts.length >= visitLength || shanghaiWin
   if (turnComplete && !shanghaiWin) {
     player.stats.turnsPlayed += 1
     const turnPts = player.currentTurnDarts
@@ -291,6 +290,7 @@ export function applyPubNightDart(
   hit: DartHit,
   settings: GameSettings,
   scoreAtTurnStart: number,
+  visitLength = 3,
 ): ModeDartResult {
   const scale = (n: number) => scaledDrinks(settings, n)
   const next = clonePlayers(players)
@@ -499,7 +499,7 @@ export function applyPubNightDart(
     }
   }
 
-  const turnComplete = player.currentTurnDarts.length >= 3
+  const turnComplete = player.currentTurnDarts.length >= visitLength
   if (turnComplete) {
     player.stats.turnsPlayed += 1
     player.lastTurnTotal = Math.max(0, scoreAtTurnStart - player.score)
@@ -527,6 +527,7 @@ export function applySmokeSessionDart(
   playerIndex: number,
   hit: DartHit,
   settings: GameSettings = { partyIntensity: 'standard' } as GameSettings,
+  visitLength = 3,
 ): ModeDartResult {
   const scale = (n: number) => scaledDrinks(settings, n)
   const next = clonePlayers(players)
@@ -668,7 +669,7 @@ export function applySmokeSessionDart(
     }
   }
 
-  const turnComplete = player.currentTurnDarts.length >= 3
+  const turnComplete = player.currentTurnDarts.length >= visitLength
   if (turnComplete) {
     player.stats.turnsPlayed += 1
     player.lastTurnTotal = puffsThisDart
@@ -689,6 +690,8 @@ export function applySmokeSessionDart(
 export function startingScoreForMode(settings: GameSettings): number {
   switch (settings.gameMode) {
     case 'x01':
+    case 'card-table':
+    case 'pub-night':
       return settings.startingScore
     case 'around-the-clock':
       return 1
@@ -696,8 +699,6 @@ export function startingScoreForMode(settings: GameSettings): number {
     case 'shanghai':
     case 'smoke-session':
       return 0
-    case 'pub-night':
-      return settings.startingScore
   }
 }
 
@@ -726,6 +727,8 @@ export function modeHint(
       return `${settings.startingScore} · Round ${pubRound} · Miss=sip · Double=give · Bull=cheers · Double-out`
     case 'smoke-session':
       return `Round ${smokeRound}/${settings.smokeRounds} · Miss=puff · Double=pass · Triple=circle · Bull=cloud`
+    case 'card-table':
+      return `Card Table · draw 1 / turn · hand max 3 · play any before the visit ends`
     default:
       return null
   }

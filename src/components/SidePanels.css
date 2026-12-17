@@ -9,7 +9,7 @@
 
 .side-panel h3 {
   margin: 0 0 0.65rem;
-  font-family: 'Barlow Condensed', sans-serif;
+  font-family: var(--font-ui);
   text-transform: uppercase;
   letter-spacing: 0.08em;
   font-size: 0.95rem;
@@ -33,8 +33,16 @@
   padding-top: 0.45rem;
 }
 
+.stat-who,
+.hist-who {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-width: 0;
+}
+
 .stat-card strong {
-  font-family: 'Barlow Condensed', sans-serif;
+  font-family: var(--font-ui);
   font-size: 1.05rem;
 }
 
@@ -44,7 +52,7 @@
   gap: 0.2rem 0.75rem;
   margin-top: 0.35rem;
   color: #a59d91;
-  font-family: 'Barlow Condensed', sans-serif;
+  font-family: var(--font-ui);
   font-size: 0.95rem;
 }
 
@@ -91,12 +99,35 @@
 .history-list li {
   border-bottom: 1px solid rgba(255, 255, 255, 0.06);
   padding-bottom: 0.4rem;
+  animation: hist-in 0.35s ease;
+}
+
+.history-list li.hot-visit {
+  border-left: 3px solid #e2a93b;
+  padding-left: 0.45rem;
+}
+
+.history-list li.max-visit {
+  border-left-color: #ffd978;
+  background: rgba(226, 169, 59, 0.1);
+  border-radius: 8px;
+}
+
+@keyframes hist-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
 }
 
 .hist-top {
   display: flex;
   justify-content: space-between;
-  font-family: 'Barlow Condensed', sans-serif;
+  font-family: var(--font-ui);
 }
 
 .hist-darts {

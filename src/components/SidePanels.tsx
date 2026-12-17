@@ -1,5 +1,6 @@
 import { threeDartAverage } from '../game/engine'
 import type { Player, ThrowLogEntry } from '../game/types'
+import { PlayerAvatar } from './PlayerAvatar'
 import './SidePanels.css'
 
 interface StatsPanelProps {
@@ -13,7 +14,10 @@ export function StatsPanel({ players }: StatsPanelProps) {
       <div className="stats-list">
         {players.map((p) => (
           <div key={p.id} className="stat-card">
-            <strong>{p.name}</strong>
+            <div className="stat-who">
+              <PlayerAvatar look={p} name={p.name} size={28} />
+              <strong>{p.name}</strong>
+            </div>
             <div className="stat-grid">
               <span>Darts</span>
               <span>{p.stats.dartsThrown}</span>
@@ -35,9 +39,10 @@ export function StatsPanel({ players }: StatsPanelProps) {
 
 interface HistoryPanelProps {
   history: ThrowLogEntry[]
+  players?: Player[]
 }
 
-export function HistoryPanel({ history }: HistoryPanelProps) {
+export function HistoryPanel({ history, players = [] }: HistoryPanelProps) {
   return (
     <div className="side-panel">
       <h3>Throw log</h3>
@@ -45,17 +50,28 @@ export function HistoryPanel({ history }: HistoryPanelProps) {
         <p className="muted">No throws yet this leg.</p>
       ) : (
         <ul className="history-list">
-          {history.map((entry) => (
-            <li key={entry.id} className={entry.bust ? 'bust' : ''}>
+          {history.map((entry) => {
+            const player = players.find((candidate) => candidate.id === entry.playerId)
+            const hot = !entry.bust && entry.total >= 100
+            const maxed = !entry.bust && entry.total >= 180
+            return (
+            <li
+              key={entry.id}
+              className={`${entry.bust ? 'bust' : ''} ${maxed ? 'max-visit' : hot ? 'hot-visit' : ''}`}
+            >
               <div className="hist-top">
-                <strong>{entry.playerName}</strong>
+                <span className="hist-who">
+                  {player && <PlayerAvatar look={player} name={player.name} size={24} />}
+                  <strong>{entry.playerName}</strong>
+                </span>
                 <span>{entry.bust ? 'BUST' : entry.total}</span>
               </div>
               <div className="hist-darts">
                 {entry.darts.map((d) => d.label).join(' · ')} → {entry.remainingAfter}
               </div>
             </li>
-          ))}
+            )
+          })}
         </ul>
       )}
     </div>

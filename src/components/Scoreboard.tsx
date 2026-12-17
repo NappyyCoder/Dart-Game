@@ -1,6 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { threeDartAverage } from '../game/engine'
-import { CRICKET_TARGETS, type GameMode, type Player } from '../game/types'
+import { getCard, heatLabel } from '../game/house'
+import { buildStandings, placeLabel } from '../game/standings'
+import { CRICKET_TARGETS, type GameMode, type Player, type ScoreCall } from '../game/types'
+import { PlayerAvatar, PlayerTag, ThrowHandChip } from './PlayerAvatar'
 import './Scoreboard.css'
 
 export interface ScoreCorrection {
@@ -25,7 +28,9 @@ interface ScoreboardProps {
   smokeRound?: number
   smokeRounds?: number
   editable?: boolean
+  scoreCall?: ScoreCall | null
   onCorrectScore?: (playerIndex: number, fields: ScoreCorrection) => void
+  onFixScore?: (playerIndex: number) => void
 }
 
 function scoreLabel(mode: GameMode, player: Player): string {
@@ -57,10 +62,25 @@ export function Scoreboard({
   smokeRound = 1,
   smokeRounds = 5,
   editable = false,
+  scoreCall = null,
   onCorrectScore,
+  onFixScore,
 }: ScoreboardProps) {
-  const showLegs = gameMode === 'x01'
+  const showLegs = gameMode === 'x01' || gameMode === 'card-table'
+  const countdownMode =
+    gameMode === 'x01' || gameMode === 'card-table' || gameMode === 'pub-night'
+  const scoreUnit =
+    gameMode === 'smoke-session'
+      ? 'Puffs'
+      : gameMode === 'around-the-clock'
+        ? 'Next'
+        : countdownMode
+          ? 'Left'
+          : gameMode === 'cricket' || gameMode === 'shanghai'
+            ? 'Pts'
+            : null
   const solo = players.length === 1
+  const placeById = new Map(buildStandings(players, gameMode).map((row) => [row.player.id, row.place]))
   const [editing, setEditing] = useState<{ index: number; field: EditField } | null>(null)
   const [draft, setDraft] = useState('')
   const inputRef = useRef<HTMLInputElement>(null)
@@ -115,10 +135,11 @@ export function Scoreboard({
     <div className={`scoreboard ${solo ? 'solo' : ''}`}>
       <div className="scoreboard-meta">
         {solo && <span>Solo practice</span>}
-        {gameMode === 'x01' && (
+        {(gameMode === 'x01' || gameMode === 'card-table') && (
           <>
             <span>First to {legsToWin}</span>
             <span>Best of {matchLength}</span>
+            {gameMode === 'card-table' && <span>Cards on</span>}
           </>
         )}
         {gameMode === 'around-the-clock' && (
@@ -140,7 +161,7 @@ export function Scoreboard({
             <span>{solo ? 'Track your puffs' : 'Fewest puffs wins'}</span>
           </>
         )}
-        {editable && <span className="scoreboard-edit-hint">Tap score to fix</span>}
+        {editable && <span className="scoreboard-edit-hint">Fix a bad dart anytime</span>}
       </div>
       <ul className="player-scores">
         {players.map((p, i) => {
@@ -155,16 +176,43 @@ export function Scoreboard({
           return (
             <li
               key={p.id}
-              className={`player-score ${active || solo ? 'active' : 'compact'} ${solo ? 'solo-hero' : ''} ${partyClass}`}
+              className={`player-score ${active || solo ? 'active' : 'compact'} ${solo ? 'solo-hero' : ''} ${partyClass} ${p.heat >= 3 ? 'on-fire' : ''}`}
             >
+              {scoreCall?.playerId === p.id && (
+                <span key={scoreCall.id} className={`cheer-ring cheer-${scoreCall.kind}`} aria-hidden />
+              )}
               <div className="ps-top">
-                <div className="ps-name">
-                  {p.name}
-                  {solo && <span className="chip">SOLO</span>}
-                  {doubleIn && gameMode === 'x01' && !p.hasOpened && (
-                    <span className="chip">IN</span>
-                  )}
-                  {active && !solo && <span className="chip throw">THROW</span>}
+                <div className="ps-identity">
+                  <PlayerAvatar look={p} name={p.name} size={active || solo ? 44 : 32} />
+                  <div className="ps-name">
+                    <span className="ps-name-line">
+                      {!solo && (
+                        <span className={`chip place place-${placeById.get(p.id) ?? ''}`}>
+                          {placeLabel(placeById.get(p.id) ?? players.length)}
+                        </span>
+                      )}
+                      {p.name}
+                      {solo && <span className="chip">SOLO</span>}
+                      {doubleIn &&
+                        (gameMode === 'x01' || gameMode === 'card-table') &&
+                        !p.hasOpened && <span className="chip">IN</span>}
+                      {active && !solo && <span className="chip throw">THROW</span>}
+                    </span>
+                    <span className="ps-badges">
+                      <PlayerTag tag={p.tag} accent={p.accent} />
+                      <ThrowHandChip hand={p.hand} />
+                    </span>
+                    {(active || solo) && p.chant && <p className="ps-chant">“{p.chant}”</p>}
+                    {(active || solo) && p.home && <p className="ps-home">{p.home}</p>}
+                    {p.heat > 0 && (
+                      <span className="ps-heat" aria-label={`${heatLabel(p.heat) ?? 'Heat'} ${p.heat} of 5`}>
+                        {Array.from({ length: 5 }, (_, flame) => (
+                          <i key={flame} className={flame < p.heat ? 'on' : ''} />
+                        ))}
+                        {heatLabel(p.heat) && <em>{heatLabel(p.heat)}</em>}
+                      </span>
+                    )}
+                  </div>
                 </div>
                 {showLegs && (
                   <div className="ps-legs">
@@ -223,6 +271,21 @@ export function Scoreboard({
                       if (e.key === 'Escape') cancelEdit()
                     }}
                   />
+                ) : editable && onFixScore ? (
+                  <button
+                    type="button"
+                    className="ps-score-btn editable"
+                    title="Fix score"
+                    onClick={() => onFixScore(i)}
+                  >
+                    <span className="ps-score-stack">
+                      {scoreUnit && <span className="ps-score-unit">{scoreUnit}</span>}
+                      <span className="ps-score-value">
+                        {p.phantom && !active && !solo ? '??' : scoreLabel(gameMode, p)}
+                      </span>
+                    </span>
+                    <span className="fix-score-tag">Fix</span>
+                  </button>
                 ) : editable ? (
                   <button
                     type="button"
@@ -230,10 +293,25 @@ export function Scoreboard({
                     title="Tap to edit score"
                     onClick={() => beginEdit(i, 'score', p)}
                   >
-                    {scoreLabel(gameMode, p)}
+                    <span className="ps-score-stack">
+                      {scoreUnit && <span className="ps-score-unit">{scoreUnit}</span>}
+                      <span className="ps-score-value">
+                        {p.phantom && !active && !solo ? '??' : scoreLabel(gameMode, p)}
+                      </span>
+                    </span>
                   </button>
                 ) : (
-                  <span>{scoreLabel(gameMode, p)}</span>
+                  <span className="ps-score-stack">
+                    {scoreUnit && <span className="ps-score-unit">{scoreUnit}</span>}
+                    <span className="ps-score-value">
+                      {p.phantom && !active && !solo ? '??' : scoreLabel(gameMode, p)}
+                    </span>
+                  </span>
+                )}
+                {scoreCall?.playerId === p.id && (
+                  <span key={scoreCall.id} className={`score-floater cheer-${scoreCall.kind}`}>
+                    {scoreCall.label}
+                  </span>
                 )}
                 {gameMode === 'pub-night' &&
                   (editingDrinks ? (
@@ -268,7 +346,7 @@ export function Scoreboard({
                   <span className="smoke-unit">{p.score} puffs</span>
                 )}
               </div>
-              {gameMode === 'cricket' && (
+              {gameMode === 'cricket' && !(p.phantom && !active && !solo) && (
                 <div className="cricket-marks">
                   {CRICKET_TARGETS.map((t) => {
                     const marks = p.cricketMarks[t] ?? 0
@@ -279,6 +357,13 @@ export function Scoreboard({
                       </span>
                     )
                   })}
+                </div>
+              )}
+              {!active && !solo && p.cards.length > 0 && (
+                <div className="ps-mini-cards">
+                  {p.cards.map((card) => (
+                    <span key={card.uid}>{getCard(card.cardId).name}</span>
+                  ))}
                 </div>
               )}
               {(active || solo) && (

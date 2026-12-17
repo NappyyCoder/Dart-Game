@@ -1,5 +1,6 @@
 import { useMemo, useState, type CSSProperties } from 'react'
 import { BOARD_THEMES } from '../game/boardThemes'
+import type { DartTone } from '../game/scoreCalls'
 import { BOARD_ORDER, type BoardTheme, type Multiplier } from '../game/types'
 import './Dartboard.css'
 
@@ -8,6 +9,7 @@ interface DartboardProps {
   disabled?: boolean
   flashLabel?: string | null
   flashDelta?: string | null
+  flashTone?: DartTone | null
   theme?: BoardTheme
   highlightSegments?: number[]
 }
@@ -57,6 +59,7 @@ export function Dartboard({
   disabled,
   flashLabel,
   flashDelta,
+  flashTone = null,
   theme = 'classic',
   highlightSegments = [],
 }: DartboardProps) {
@@ -171,10 +174,13 @@ export function Dartboard({
         />
       </svg>
       {flashLabel && (
-        <div className="board-flash-label">
-          <span>{flashLabel}</span>
-          {flashDelta && <span className="board-flash-delta">{flashDelta}</span>}
-        </div>
+        <>
+          <span className={`board-ripple ${flashTone ? `tone-${flashTone}` : ''}`} />
+          <div className={`board-flash-label ${flashTone ? `tone-${flashTone}` : ''}`}>
+            <span>{flashLabel}</span>
+            {flashDelta && <span className="board-flash-delta">{flashDelta}</span>}
+          </div>
+        </>
       )}
     </div>
   )

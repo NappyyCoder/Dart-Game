@@ -1,0 +1,143 @@
+.live-leaderboard {
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-md);
+  background: var(--glass);
+  backdrop-filter: blur(var(--blur));
+  padding: 0.7rem 0.75rem 0.8rem;
+  box-shadow: var(--shadow-soft);
+}
+
+.ll-head {
+  margin-bottom: 0.55rem;
+}
+
+.ll-kicker {
+  margin: 0;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--lead);
+}
+
+.ll-head h3 {
+  margin: 0.05rem 0 0;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 1.55rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  line-height: 1;
+  color: var(--cream);
+}
+
+.ll-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.ll-row {
+  display: grid;
+  grid-template-columns: 2.4rem auto minmax(0, 1fr) auto;
+  gap: 0.45rem;
+  align-items: center;
+  padding: 0.4rem 0.45rem;
+  border-radius: 10px;
+  border: 1px solid transparent;
+  background: rgba(255, 255, 255, 0.025);
+  transition: border-color 0.2s ease, background 0.2s ease, transform 0.2s ease;
+}
+
+.ll-row.active {
+  border-color: rgba(255, 92, 58, 0.45);
+  background: rgba(255, 92, 58, 0.1);
+}
+
+.ll-row.lead {
+  border-color: rgba(61, 255, 176, 0.35);
+  background: rgba(61, 255, 176, 0.08);
+}
+
+.ll-row.lead.active {
+  border-color: rgba(255, 92, 58, 0.5);
+  background: linear-gradient(90deg, rgba(61, 255, 176, 0.12), rgba(255, 92, 58, 0.12));
+}
+
+.ll-place {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 1.15rem;
+  letter-spacing: 0.04em;
+  text-align: center;
+  color: var(--muted);
+}
+
+.ll-place.place-1 {
+  color: var(--lead);
+}
+
+.ll-place.place-2 {
+  color: #c9d4e0;
+}
+
+.ll-place.place-3 {
+  color: #d4a574;
+}
+
+.ll-copy {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.05rem;
+}
+
+.ll-name {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-weight: 700;
+  font-size: 0.95rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ll-name em {
+  font-style: normal;
+  font-size: 0.65rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--brass-bright);
+  border: 1px solid rgba(255, 92, 58, 0.45);
+  border-radius: 999px;
+  padding: 0.05rem 0.35rem;
+}
+
+.ll-tag {
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  opacity: 0.9;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ll-score {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 1.55rem;
+  line-height: 1;
+  color: var(--cream);
+  min-width: 2.2rem;
+  text-align: right;
+}
+
+.ll-row.lead .ll-score {
+  color: var(--lead);
+}

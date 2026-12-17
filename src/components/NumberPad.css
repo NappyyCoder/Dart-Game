@@ -1,7 +1,35 @@
 .number-pad {
   display: flex;
   flex-direction: column;
-  gap: 0.65rem;
+  gap: 0.55rem;
+}
+
+.pad-prompt {
+  margin: 0;
+  color: #b8b0a4;
+  font-size: 0.92rem;
+  line-height: 1.3;
+  text-align: center;
+}
+
+.pad-preview {
+  margin: 0;
+  text-align: center;
+  font-size: 0.95rem;
+  color: var(--cream, #eef3f8);
+  padding: 0.35rem 0.55rem;
+  border-radius: 8px;
+  background: rgba(255, 92, 58, 0.1);
+  border: 1px solid rgba(255, 92, 58, 0.28);
+}
+
+.pad-preview strong {
+  color: var(--brass-bright, #ffb087);
+  letter-spacing: 0.03em;
+}
+
+.pad-preview-hint {
+  color: #9a9286;
 }
 
 .pad-multipliers {
@@ -13,7 +41,7 @@
 .pad-mult,
 .pad-num,
 .pad-specials button {
-  font-family: 'Barlow Condensed', sans-serif;
+  font-family: var(--font-ui);
   font-weight: 600;
   border: 1px solid rgba(255, 255, 255, 0.12);
   background: #1a1f24;

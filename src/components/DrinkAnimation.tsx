@@ -5,6 +5,7 @@ import './DrinkAnimation.css'
 interface DrinkAnimationProps {
   event: DrinkEvent | null
   onDone: () => void
+  onUndo?: () => void
 }
 
 /** Minimum time (ms) before "I finished my drink" unlocks */
@@ -32,7 +33,7 @@ const WAIT_LABEL: Record<DrinkEvent['kind'], string> = {
   chug: 'Still chugging…',
 }
 
-export function DrinkAnimation({ event, onDone }: DrinkAnimationProps) {
+export function DrinkAnimation({ event, onDone, onUndo }: DrinkAnimationProps) {
   const [canContinue, setCanContinue] = useState(false)
   const [progress, setProgress] = useState(0)
 
@@ -145,6 +146,11 @@ export function DrinkAnimation({ event, onDone }: DrinkAnimationProps) {
         >
           {canContinue ? CONFIRM_LABEL[event.kind] : WAIT_LABEL[event.kind]}
         </button>
+        {onUndo && (
+          <button type="button" className="party-undo" onClick={onUndo}>
+            Undo that dart
+          </button>
+        )}
       </div>
     </div>
   )

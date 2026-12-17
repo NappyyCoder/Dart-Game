@@ -37,6 +37,10 @@ export default function App() {
         onGoToSetup={game.goToSetup}
         onThemeChange={game.setBoardTheme}
         onCorrectScore={game.correctScore}
+        onPlayCard={game.playCard}
+        onUpdateLook={game.updatePlayerLook}
+        onDismissMilestone={game.dismissMilestone}
+        canUndo={game.canUndo}
       />
     </div>
   )

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import type {
   BoardTheme,
   GameMode,
@@ -12,12 +12,22 @@ import {
   DEFAULT_SETTINGS,
   GAME_MODE_INFO,
 } from '../game/types'
-import { clearRoster, loadRoster } from '../game/roster'
+import { defaultLook, normalizeLook } from '../game/profile'
+import { clearRoster, loadRoster, saveRoster, type RosterPlayer } from '../game/roster'
+import { PlayerAvatar, PlayerTag } from './PlayerAvatar'
+import { PlayerSetupCard } from './PlayerSetupCard'
 import './SetupScreen.css'
 
 interface SetupScreenProps {
   initialSettings: GameSettings
-  onStart: (names: string[], settings: GameSettings, firstPlayerIndex: number) => void
+  onStart: (players: RosterPlayer[], settings: GameSettings, firstPlayerIndex: number) => void
+}
+
+function freshPlayers(count: number): RosterPlayer[] {
+  return Array.from({ length: count }, (_, index) => ({
+    name: `Player ${index + 1}`,
+    ...defaultLook(index),
+  }))
 }
 
 const MODES = Object.keys(GAME_MODE_INFO) as GameMode[]
@@ -33,16 +43,17 @@ const STEP_LABELS: Record<SetupStep, string> = {
 }
 
 export function SetupScreen({ initialSettings, onStart }: SetupScreenProps) {
-  const savedRoster = loadRoster()
+  const [rosterSaved, setRosterSaved] = useState(() => loadRoster().length > 0)
+  const skipRosterSave = useRef(true)
   const [step, setStep] = useState<SetupStep>('mode')
-  const [partyMode, setPartyMode] = useState<'solo' | 'multi'>(
-    savedRoster.length === 1 ? 'solo' : 'multi',
+  const [partyMode, setPartyMode] = useState<'solo' | 'multi'>(() =>
+    loadRoster().length === 1 ? 'solo' : 'multi',
   )
-  const [names, setNames] = useState(() =>
-    savedRoster.length > 0
-      ? savedRoster
-      : ['Player 1', 'Player 2'],
-  )
+  const [players, setPlayers] = useState<RosterPlayer[]>(() => {
+    const saved = loadRoster()
+    return saved.length > 0 ? saved : freshPlayers(2)
+  })
+  const [editingIndex, setEditingIndex] = useState<number | null>(0)
   const [settings, setSettings] = useState<GameSettings>({
     ...DEFAULT_SETTINGS,
     ...initialSettings,
@@ -55,41 +66,76 @@ export function SetupScreen({ initialSettings, onStart }: SetupScreenProps) {
 
   const namedPlayers = useMemo(
     () =>
-      names
-        .map((name, index) => ({ name: name.trim(), index }))
-        .filter((p) => p.name.length > 0),
-    [names],
+      players
+        .map((player, index) => ({ ...player, name: player.name.trim(), index }))
+        .filter((player) => player.name.length > 0),
+    [players],
   )
+
+  useEffect(() => {
+    if (skipRosterSave.current) {
+      skipRosterSave.current = false
+      return
+    }
+    saveRoster(players)
+    setRosterSaved(players.some((player) => player.name.trim().length > 0))
+  }, [players])
 
   const setSolo = () => {
     setPartyMode('solo')
-    setNames((n) => [n[0]?.trim() || 'Player 1'])
+    setPlayers((list) => {
+      const first = list[0]
+      return [
+        {
+          name: first?.name.trim() || 'Player 1',
+          ...normalizeLook(first, 0),
+        },
+      ]
+    })
     setFirstIndex(0)
+    setEditingIndex(0)
     setSpinLabel(null)
   }
 
   const setMulti = () => {
     setPartyMode('multi')
-    setNames((n) => {
-      if (n.length >= 2) return n
-      return [n[0]?.trim() || 'Player 1', 'Player 2']
+    setPlayers((list) => {
+      if (list.length >= 2) return list
+      const first = list[0]
+      return [
+        {
+          name: first?.name.trim() || 'Player 1',
+          ...normalizeLook(first, 0),
+        },
+        { name: 'Player 2', ...defaultLook(1) },
+      ]
     })
   }
 
   const addPlayer = () => {
-    if (names.length >= 8) return
+    if (players.length >= 8) return
     setPartyMode('multi')
-    setNames((n) => [...n, `Player ${n.length + 1}`])
+    setPlayers((list) => [
+      ...list,
+      { name: `Player ${list.length + 1}`, ...defaultLook(list.length) },
+    ])
+    setEditingIndex(players.length)
   }
 
   const removePlayer = (index: number) => {
     const minPlayers = partyMode === 'solo' ? 1 : 2
-    if (names.length <= minPlayers) return
-    setNames((n) => n.filter((_, i) => i !== index))
+    if (players.length <= minPlayers) return
+    setPlayers((list) => list.filter((_, i) => i !== index))
+    setEditingIndex((current) => {
+      if (current === null) return null
+      if (current === index) return Math.max(0, index - 1)
+      if (current > index) return current - 1
+      return current
+    })
     setFirstIndex((prev) => {
       if (index === prev) return 0
       if (index < prev) return Math.max(0, prev - 1)
-      return Math.min(prev, names.length - 2)
+      return Math.min(prev, players.length - 2)
     })
   }
 
@@ -117,8 +163,10 @@ export function SetupScreen({ initialSettings, onStart }: SetupScreenProps) {
   const safeFirstIndex = namedPlayers.some((p) => p.index === firstIndex)
     ? firstIndex
     : (namedPlayers[0]?.index ?? 0)
-  const firstName = names[safeFirstIndex]?.trim() || namedPlayers[0]?.name || '—'
+  const firstPlayer = players[safeFirstIndex] ?? namedPlayers[0]
+  const firstName = firstPlayer?.name.trim() || namedPlayers[0]?.name || '—'
   const isX01 = settings.gameMode === 'x01'
+  const isCardTable = settings.gameMode === 'card-table'
   const isAtc = settings.gameMode === 'around-the-clock'
   const isPub = settings.gameMode === 'pub-night'
   const isSmoke = settings.gameMode === 'smoke-session'
@@ -132,10 +180,12 @@ export function SetupScreen({ initialSettings, onStart }: SetupScreenProps) {
   const selectMode = (mode: GameMode) => {
     patch(
       mode === 'pub-night'
-        ? { gameMode: mode, boardTheme: 'pub' }
+        ? { gameMode: mode, boardTheme: 'pub', houseCards: false }
         : mode === 'smoke-session'
-          ? { gameMode: mode, boardTheme: 'smoke' }
-          : { gameMode: mode },
+          ? { gameMode: mode, boardTheme: 'smoke', houseCards: false }
+          : mode === 'card-table'
+            ? { gameMode: mode, houseCards: true }
+            : { gameMode: mode, houseCards: false },
     )
   }
 
@@ -180,6 +230,7 @@ export function SetupScreen({ initialSettings, onStart }: SetupScreenProps) {
         {step === 'mode' && (
           <section className="setup-panel">
             <h2>Game mode</h2>
+            <p className="panel-note">Pick how you want to play. You’ll set the fine print on the Rules step.</p>
             <div className="mode-grid">
               {MODES.map((mode) => (
                 <button
@@ -193,6 +244,10 @@ export function SetupScreen({ initialSettings, onStart }: SetupScreenProps) {
                 </button>
               ))}
             </div>
+            <p className="mode-summary" role="status">
+              You’re playing <strong>{GAME_MODE_INFO[settings.gameMode].label}</strong>
+              <span> · {GAME_MODE_INFO[settings.gameMode].summary}</span>
+            </p>
           </section>
         )}
 
@@ -218,37 +273,34 @@ export function SetupScreen({ initialSettings, onStart }: SetupScreenProps) {
                   <span>2–8 players</span>
                 </button>
               </div>
+              <p className="panel-note">
+                Pick a picture, walk-up line, home board, and turn-card background. It stays saved for the next match.
+              </p>
               <div className="player-list">
-                {names.map((name, i) => (
-                  <div className={`player-row ${i === safeFirstIndex ? 'goes-first' : ''}`} key={i}>
-                    <input
-                      value={name}
-                      aria-label={`Player ${i + 1} name`}
-                      onChange={(e) =>
-                        setNames((list) => list.map((n, idx) => (idx === i ? e.target.value : n)))
-                      }
-                    />
-                    {!isSolo && (
-                      <button
-                        type="button"
-                        className={`ghost first-pick ${i === safeFirstIndex ? 'active' : ''}`}
-                        onClick={() => setFirstIndex(i)}
-                        disabled={!name.trim()}
-                      >
-                        {i === safeFirstIndex ? '1st' : 'Set 1st'}
-                      </button>
-                    )}
-                    {!isSolo && (
-                      <button
-                        type="button"
-                        className="ghost"
-                        onClick={() => removePlayer(i)}
-                        disabled={names.length <= 2}
-                      >
-                        Remove
-                      </button>
-                    )}
-                  </div>
+                {players.map((player, i) => (
+                  <PlayerSetupCard
+                    key={i}
+                    index={i}
+                    player={player}
+                    isFirst={i === safeFirstIndex}
+                    isSolo={isSolo}
+                    canRemove={players.length > (partyMode === 'solo' ? 1 : 2)}
+                    open={editingIndex === i}
+                    onToggle={() =>
+                      setEditingIndex((current) => {
+                        // Always open the tapped player; tap again to collapse.
+                        if (current === i) return null
+                        return i
+                      })
+                    }
+                    onChange={(patch) =>
+                      setPlayers((list) =>
+                        list.map((entry, idx) => (idx === i ? { ...entry, ...patch } : entry)),
+                      )
+                    }
+                    onFirst={() => setFirstIndex(i)}
+                    onRemove={() => removePlayer(i)}
+                  />
                 ))}
               </div>
               {!isSolo && (
@@ -256,19 +308,22 @@ export function SetupScreen({ initialSettings, onStart }: SetupScreenProps) {
                   type="button"
                   className="secondary"
                   onClick={addPlayer}
-                  disabled={names.length >= 8}
+                  disabled={players.length >= 8}
                 >
-                  Add player ({names.length}/8)
+                  Add player ({players.length}/8)
                 </button>
               )}
-              {savedRoster.length > 0 && (
+              {rosterSaved && (
                 <button
                   type="button"
                   className="ghost roster-clear"
                   onClick={() => {
                     clearRoster()
-                    setNames(partyMode === 'solo' ? ['Player 1'] : ['Player 1', 'Player 2'])
+                    skipRosterSave.current = true
+                    setRosterSaved(false)
+                    setPlayers(freshPlayers(partyMode === 'solo' ? 1 : 2))
                     setFirstIndex(0)
+                    setEditingIndex(0)
                   }}
                 >
                   Clear saved roster
@@ -280,8 +335,16 @@ export function SetupScreen({ initialSettings, onStart }: SetupScreenProps) {
               <section className="setup-panel first-thrower-panel">
                 <h2>Who goes first</h2>
                 <div className={`first-result ${spinning ? 'spinning' : ''}`} aria-live="polite">
-                  <span className="first-kicker">{spinning ? 'Picking…' : 'First thrower'}</span>
-                  <strong>{spinning && spinLabel ? spinLabel : firstName}</strong>
+                  {firstPlayer && !spinning && (
+                    <PlayerAvatar look={firstPlayer} name={firstName} size={64} />
+                  )}
+                  <div className="first-copy">
+                    <span className="first-kicker">{spinning ? 'Picking…' : 'First thrower'}</span>
+                    <strong>{spinning && spinLabel ? spinLabel : firstName}</strong>
+                    {firstPlayer?.tag && !spinning && (
+                      <PlayerTag tag={firstPlayer.tag} accent={firstPlayer.accent} />
+                    )}
+                  </div>
                 </div>
                 <button
                   type="button"
@@ -299,8 +362,11 @@ export function SetupScreen({ initialSettings, onStart }: SetupScreenProps) {
         {step === 'rules' && (
           <section className="setup-panel">
             <h2>{GAME_MODE_INFO[settings.gameMode].label} rules</h2>
+            <p className="how-to-win" role="note">
+              <strong>How to win:</strong> {GAME_MODE_INFO[settings.gameMode].howToWin}
+            </p>
             <div className="option-grid">
-              {isX01 && (
+              {(isX01 || isCardTable) && (
                 <>
                   <label>
                     Starting score
@@ -341,6 +407,18 @@ export function SetupScreen({ initialSettings, onStart }: SetupScreenProps) {
                     </select>
                   </label>
                 </>
+              )}
+              {isCardTable && (
+                <div className="pub-rules-box">
+                  <strong>Card Table rules</strong>
+                  <ul>
+                    <li>Classic X01 countdown — first to checkout wins the leg.</li>
+                    <li>Everyone starts with 1 card.</li>
+                    <li>Draw 1 card at the start of your turn (max hand size 3).</li>
+                    <li>Play as many cards as you hold before you finish the visit.</li>
+                    <li>Arm cards wait for a dart. Instant cards resolve right away.</li>
+                  </ul>
+                </div>
               )}
               {isPub && (
                 <>
@@ -414,10 +492,63 @@ export function SetupScreen({ initialSettings, onStart }: SetupScreenProps) {
                   </label>
                 </>
               )}
-              {!isX01 && !isPub && !isSmoke && (
-                <p className="rules-lede">{GAME_MODE_INFO[settings.gameMode].blurb}</p>
-              )}
             </div>
+
+            {isX01 && (
+              <div className="pub-rules-box">
+                <strong>Match basics</strong>
+                <ul>
+                  <li>Start at {settings.startingScore} and subtract each dart</li>
+                  <li>
+                    {settings.finishRule === 'double-out'
+                      ? 'Finish on a double (or bullseye)'
+                      : 'Any dart can finish at exactly zero'}
+                  </li>
+                  <li>Going past zero (or leaving 1 on double-out) is a bust — turn score restores</li>
+                  <li>Best of {settings.matchLength} — first to {Math.ceil(settings.matchLength / 2)} leg(s)</li>
+                </ul>
+              </div>
+            )}
+
+            {isAtc && (
+              <div className="pub-rules-box">
+                <strong>Clock basics</strong>
+                <ul>
+                  <li>Hit 1, then 2, then 3… in order</li>
+                  <li>{settings.atcDoublesOnly ? 'Only doubles count' : 'Any single, double, or triple of the number counts'}</li>
+                  <li>
+                    {settings.atcIncludeBull
+                      ? 'After 20, finish on bull'
+                      : 'Finish on 20 — bull is not required'}
+                  </li>
+                  <li>First player to complete the sequence wins</li>
+                </ul>
+              </div>
+            )}
+
+            {settings.gameMode === 'cricket' && (
+              <div className="pub-rules-box">
+                <strong>Cricket basics</strong>
+                <ul>
+                  <li>Targets are 15–20 and bull</li>
+                  <li>3 marks close a number (single=1, double=2, triple=3)</li>
+                  <li>After it’s closed for you, extra hits score if opponents haven’t closed it</li>
+                  <li>Close everything and lead on points to win</li>
+                </ul>
+              </div>
+            )}
+
+            {settings.gameMode === 'shanghai' && (
+              <div className="pub-rules-box">
+                <strong>Shanghai basics</strong>
+                <ul>
+                  <li>7 rounds — round 1 is number 1, round 2 is number 2, and so on</li>
+                  <li>Only hits on that round’s number score</li>
+                  <li>Single + double + triple of the round number = Shanghai (instant win)</li>
+                  <li>Otherwise highest total after round 7 wins</li>
+                </ul>
+              </div>
+            )}
 
             {isPub && (
               <div className="pub-rules-box">
@@ -451,7 +582,7 @@ export function SetupScreen({ initialSettings, onStart }: SetupScreenProps) {
             )}
 
             <div className="toggles">
-              {isX01 && (
+              {(isX01 || isCardTable) && (
                 <label className="check">
                   <input
                     type="checkbox"
@@ -535,6 +666,11 @@ export function SetupScreen({ initialSettings, onStart }: SetupScreenProps) {
                 Sound effects
               </label>
             </div>
+            {isCardTable && (
+              <p className="rules-lede">
+                Card Table is its own mode. Pick it on the Mode step — draw one each turn, hold three, play any of them.
+              </p>
+            )}
           </section>
         )}
       </div>
@@ -560,7 +696,14 @@ export function SetupScreen({ initialSettings, onStart }: SetupScreenProps) {
               type="button"
               className="primary start-btn"
               disabled={!canStart || spinning}
-              onClick={() => onStart(names, settings, safeFirstIndex)}
+              onClick={() => {
+                const lineup = namedPlayers.map((player) => ({
+                  name: player.name,
+                  ...normalizeLook(player, player.index),
+                }))
+                const first = namedPlayers.findIndex((player) => player.index === safeFirstIndex)
+                onStart(lineup, settings, first < 0 ? 0 : first)
+              }}
             >
               {isSolo
                 ? `Start solo ${GAME_MODE_INFO[settings.gameMode].label}`
