@@ -146,8 +146,7 @@ function loadState(): GameState | null {
       parsed.bark = openingBark()
     }
     // Card play only belongs to Card Table going forward.
-    if (parsed.settings.gameMode === 'card-table') parsed.settings.houseCards = true
-    else if (parsed.settings.gameMode !== 'card-table') parsed.settings.houseCards = false
+    parsed.settings.houseCards = parsed.settings.gameMode === 'card-table'
     return parsed
   } catch {
     return null
@@ -1184,7 +1183,7 @@ export function useGame() {
       if (s.overlay !== 'leg') return s
 
       const nextFirst = (s.firstThrowerIndex + 1) % s.players.length
-      const carried = buildPlayers(rosterFrom(s.players), s.settings).map((p, i) => ({
+      const carried: Player[] = buildPlayers(rosterFrom(s.players), s.settings).map((p, i) => ({
         ...p,
         legsWon: s.players[i].legsWon,
         stats: { ...s.players[i].stats },
